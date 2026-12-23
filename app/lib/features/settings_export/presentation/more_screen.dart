@@ -265,6 +265,22 @@ class MoreScreen extends ConsumerWidget {
                 child: Column(
                   children: [
                     ListTile(
+                      leading: const Icon(Icons.account_circle_outlined),
+                      title: const Text('Compte (scan IA)'),
+                      subtitle: const Text('Optionnel — connexion / suppression serveur'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/account'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.privacy_tip_outlined),
+                      title: const Text('Consentements'),
+                      subtitle: const Text('Gérer ou révoquer l\'envoi d\'ordonnances'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/consents'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
                       leading: const Icon(Icons.menu_book_outlined),
                       title: const Text('Ressources médicales OMS'),
                       subtitle: const Text(

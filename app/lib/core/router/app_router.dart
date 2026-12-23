@@ -13,6 +13,10 @@ import 'package:sante_faso/features/medications/presentation/intake_history_scre
 import 'package:sante_faso/features/medications/presentation/medication_form_screen.dart';
 import 'package:sante_faso/features/medications/presentation/medications_screen.dart';
 import 'package:sante_faso/features/medications/presentation/today_screen.dart';
+import 'package:sante_faso/features/prescriptions/presentation/account_screen.dart';
+import 'package:sante_faso/features/prescriptions/presentation/consents_screen.dart';
+import 'package:sante_faso/features/prescriptions/presentation/prescription_review_screen.dart';
+import 'package:sante_faso/features/prescriptions/presentation/scan_hub_screen.dart';
 import 'package:sante_faso/features/profile/presentation/medical_references_screen.dart';
 import 'package:sante_faso/features/profile/presentation/profile_edit_screen.dart';
 import 'package:sante_faso/features/settings_export/presentation/legal_screen.dart';
@@ -105,11 +109,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/scan',
-        builder: (_, _) => const _StepPlaceholderScreen(
-          title: 'Scanner une ordonnance',
-          icon: Icons.document_scanner_outlined,
-          description: 'Le scan assisté par IA est ajouté à l\'étape 4.',
+        builder: (_, _) => const ScanHubScreen(),
+      ),
+      GoRoute(
+        path: '/scan/review/:id',
+        builder: (_, state) => PrescriptionReviewScreen(
+          prescriptionId: state.pathParameters['id']!,
         ),
+      ),
+      GoRoute(
+        path: '/account',
+        builder: (_, _) => const AccountScreen(),
+      ),
+      GoRoute(
+        path: '/consents',
+        builder: (_, _) => const ConsentsScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
