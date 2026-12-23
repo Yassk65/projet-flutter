@@ -4,7 +4,9 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sante_faso/core/router/app_router.dart';
 import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/features/lock/domain/lock_state.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
+import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
 import 'package:sante_faso/l10n/app_localizations.dart';
 
@@ -38,6 +40,15 @@ class _SanteFasoAppState extends ConsumerState<SanteFasoApp>
     } else if (state == AppLifecycleState.resumed) {
       final profile = ref.read(primaryProfileProvider).value;
       controller.onAppResumed(profile?.autoLockSeconds ?? 60);
+      if (profile != null &&
+          ref.read(lockControllerProvider).status == AppGateStatus.unlocked) {
+        ref.read(medicationRepositoryProvider.future).then((repo) {
+          repo.reconcileAndSyncReminders(
+            profileId: profile.id,
+            missedDelayMinutes: profile.missedDelayMinutes,
+          );
+        });
+      }
     }
   }
 

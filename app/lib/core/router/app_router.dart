@@ -6,6 +6,11 @@ import 'package:sante_faso/features/lock/domain/lock_state.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
 import 'package:sante_faso/features/lock/presentation/lock_screen.dart';
 import 'package:sante_faso/features/lock/presentation/onboarding_screen.dart';
+import 'package:sante_faso/features/medications/presentation/battery_guide_screen.dart';
+import 'package:sante_faso/features/medications/presentation/intake_history_screen.dart';
+import 'package:sante_faso/features/medications/presentation/medication_form_screen.dart';
+import 'package:sante_faso/features/medications/presentation/medications_screen.dart';
+import 'package:sante_faso/features/medications/presentation/today_screen.dart';
 import 'package:sante_faso/features/profile/presentation/medical_references_screen.dart';
 import 'package:sante_faso/features/profile/presentation/profile_edit_screen.dart';
 import 'package:sante_faso/features/settings_export/presentation/legal_screen.dart';
@@ -71,6 +76,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/legal',
         builder: (_, _) => const LegalScreen(),
       ),
+      GoRoute(
+        path: '/battery-guide',
+        builder: (_, _) => const BatteryGuideScreen(),
+      ),
+      GoRoute(
+        path: '/medications/new',
+        builder: (_, _) => const MedicationFormScreen(),
+      ),
+      GoRoute(
+        path: '/medications/edit/:id',
+        builder: (_, state) =>
+            MedicationFormScreen(medicationId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/medications/history',
+        builder: (_, state) => IntakeHistoryScreen(
+          medicationId: state.uri.queryParameters['medicationId'],
+        ),
+      ),
+      GoRoute(
+        path: '/scan',
+        builder: (_, _) => const _StepPlaceholderScreen(
+          title: 'Scanner une ordonnance',
+          icon: Icons.document_scanner_outlined,
+          description: 'Le scan assisté par IA est ajouté à l\'étape 4.',
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             _MainNavigationShell(navigationShell: navigationShell),
@@ -79,12 +111,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/today',
-                builder: (_, _) => const _StepPlaceholderScreen(
-                  title: "Aujourd'hui",
-                  icon: Icons.today_outlined,
-                  description:
-                      'Les prises du jour et rappels hors ligne sont ajoutés à l\'étape 2.',
-                ),
+                builder: (_, _) => const TodayScreen(),
               ),
             ],
           ),
@@ -92,12 +119,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/medications',
-                builder: (_, _) => const _StepPlaceholderScreen(
-                  title: 'Médicaments',
-                  icon: Icons.medication_outlined,
-                  description:
-                      'La gestion des traitements et rappels hors ligne est ajoutée à l\'étape 2.',
-                ),
+                builder: (_, _) => const MedicationsScreen(),
               ),
             ],
           ),
