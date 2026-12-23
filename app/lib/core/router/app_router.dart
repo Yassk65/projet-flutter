@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/features/care_map/presentation/care_map_screen.dart';
 import 'package:sante_faso/features/health_log/presentation/health_log_screen.dart';
 import 'package:sante_faso/features/health_log/presentation/measurement_form_screen.dart';
 import 'package:sante_faso/features/lock/domain/lock_state.dart';
@@ -157,12 +158,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/map',
-                builder: (_, _) => const _StepPlaceholderScreen(
-                  title: 'Carte',
-                  icon: Icons.map_outlined,
-                  description:
-                      'La carte des centres de santé et pharmacies est ajoutée à l\'étape 5.',
-                ),
+                builder: (_, _) => const CareMapScreen(),
               ),
             ],
           ),
@@ -226,26 +222,6 @@ class _MainNavigationShell extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StepPlaceholderScreen extends StatelessWidget {
-  const _StepPlaceholderScreen({
-    required this.title,
-    required this.icon,
-    required this.description,
-  });
-
-  final String title;
-  final IconData icon;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: AppEmptyView(icon: icon, title: title, subtitle: description),
     );
   }
 }
