@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/features/health_log/presentation/health_log_screen.dart';
+import 'package:sante_faso/features/health_log/presentation/measurement_form_screen.dart';
 import 'package:sante_faso/features/lock/domain/lock_state.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
 import 'package:sante_faso/features/lock/presentation/lock_screen.dart';
@@ -96,6 +98,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/health-log/new',
+        builder: (_, state) => MeasurementFormScreen(
+          initialTypeCode: state.uri.queryParameters['type'],
+        ),
+      ),
+      GoRoute(
         path: '/scan',
         builder: (_, _) => const _StepPlaceholderScreen(
           title: 'Scanner une ordonnance',
@@ -127,12 +135,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/health-log',
-                builder: (_, _) => const _StepPlaceholderScreen(
-                  title: 'Carnet de suivi',
-                  icon: Icons.monitor_heart_outlined,
-                  description:
-                      'Le carnet tension, glycémie et symptômes est ajouté à l\'étape 3.',
-                ),
+                builder: (_, _) => const HealthLogScreen(),
               ),
             ],
           ),
