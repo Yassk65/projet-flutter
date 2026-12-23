@@ -89,7 +89,7 @@ class LocalWipeService {
       SafeLogger.warn('wipe', 'db_file_delete_warning');
     }
 
-    // 4. Supprimer toutes les photos d'ordonnances chiffrées
+    // 4. Supprimer toutes les photos d'ordonnances chiffrées et exports temporaires
     try {
       final supportDir = await getApplicationSupportDirectory();
       await _ref
@@ -98,6 +98,13 @@ class LocalWipeService {
     } catch (e) {
       SafeLogger.warn('wipe', 'photo_wipe_warning');
     }
+    try {
+      final tmpDir = await getTemporaryDirectory();
+      final exportDir = Directory(p.join(tmpDir.path, 'sante_faso_exports'));
+      if (await exportDir.exists()) {
+        await exportDir.delete(recursive: true);
+      }
+    } catch (_) {}
 
     // 5. Effacer clés, PIN, biométrie, jetons dans SecureKvStore
     await _ref.read(secureKvStoreProvider).deleteAll();

@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "bf.santefaso.sante_faso"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
