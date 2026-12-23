@@ -1,0 +1,212 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/features/lock/domain/lock_state.dart';
+import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
+import 'package:sante_faso/features/lock/presentation/lock_screen.dart';
+import 'package:sante_faso/features/lock/presentation/onboarding_screen.dart';
+import 'package:sante_faso/features/profile/presentation/medical_references_screen.dart';
+import 'package:sante_faso/features/profile/presentation/profile_edit_screen.dart';
+import 'package:sante_faso/features/settings_export/presentation/legal_screen.dart';
+import 'package:sante_faso/features/settings_export/presentation/more_screen.dart';
+import 'package:sante_faso/l10n/app_localizations.dart';
+
+class _RouterRefreshNotifier extends ChangeNotifier {
+  void refresh() => notifyListeners();
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _RouterRefreshNotifier();
+  ref.listen<AppLockState>(lockControllerProvider, (_, _) {
+    refreshNotifier.refresh();
+  });
+  ref.onDispose(refreshNotifier.dispose);
+
+  return GoRouter(
+    initialLocation: '/today',
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final gate = ref.read(lockControllerProvider).status;
+      final loc = state.matchedLocation;
+
+      if (gate == AppGateStatus.loading) {
+        return loc == '/loading' ? null : '/loading';
+      }
+      if (gate == AppGateStatus.needsOnboarding) {
+        return loc == '/onboarding' ? null : '/onboarding';
+      }
+      if (gate == AppGateStatus.locked) {
+        return loc == '/lock' ? null : '/lock';
+      }
+      if (loc == '/loading' || loc == '/onboarding' || loc == '/lock') {
+        return '/today';
+      }
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: '/loading',
+        builder: (_, _) => const Scaffold(
+          body: AppLoadingView(message: 'Ouverture sécurisée…'),
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (_, _) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/lock',
+        builder: (_, _) => const LockScreen(),
+      ),
+      GoRoute(
+        path: '/profile/edit',
+        builder: (_, _) => const ProfileEditScreen(),
+      ),
+      GoRoute(
+        path: '/medical-references',
+        builder: (_, _) => const MedicalReferencesScreen(),
+      ),
+      GoRoute(
+        path: '/legal',
+        builder: (_, _) => const LegalScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            _MainNavigationShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/today',
+                builder: (_, _) => const _StepPlaceholderScreen(
+                  title: "Aujourd'hui",
+                  icon: Icons.today_outlined,
+                  description:
+                      'Les prises du jour et rappels hors ligne sont ajoutés à l\'étape 2.',
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/medications',
+                builder: (_, _) => const _StepPlaceholderScreen(
+                  title: 'Médicaments',
+                  icon: Icons.medication_outlined,
+                  description:
+                      'La gestion des traitements et rappels hors ligne est ajoutée à l\'étape 2.',
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/health-log',
+                builder: (_, _) => const _StepPlaceholderScreen(
+                  title: 'Carnet de suivi',
+                  icon: Icons.monitor_heart_outlined,
+                  description:
+                      'Le carnet tension, glycémie et symptômes est ajouté à l\'étape 3.',
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/map',
+                builder: (_, _) => const _StepPlaceholderScreen(
+                  title: 'Carte',
+                  icon: Icons.map_outlined,
+                  description:
+                      'La carte des centres de santé et pharmacies est ajoutée à l\'étape 5.',
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/more',
+                builder: (_, _) => const MoreScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+});
+
+class _MainNavigationShell extends StatelessWidget {
+  const _MainNavigationShell({required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (index) {
+          navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          );
+        },
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.today_outlined),
+            selectedIcon: const Icon(Icons.today),
+            label: l10n.navToday,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.medication_outlined),
+            selectedIcon: const Icon(Icons.medication),
+            label: l10n.navMedications,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.monitor_heart_outlined),
+            selectedIcon: const Icon(Icons.monitor_heart),
+            label: l10n.navHealthLog,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.map_outlined),
+            selectedIcon: const Icon(Icons.map),
+            label: l10n.navMap,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.more_horiz),
+            selectedIcon: const Icon(Icons.menu),
+            label: l10n.navMore,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepPlaceholderScreen extends StatelessWidget {
+  const _StepPlaceholderScreen({
+    required this.title,
+    required this.icon,
+    required this.description,
+  });
+
+  final String title;
+  final IconData icon;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: AppEmptyView(icon: icon, title: title, subtitle: description),
+    );
+  }
+}
