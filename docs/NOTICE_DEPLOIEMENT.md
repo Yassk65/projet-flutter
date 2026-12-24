@@ -141,5 +141,5 @@ Avant chaque nouvelle version, augmenter `version: 1.0.0+1` dans `pubspec.yaml` 
 | `table users already exists` (Alembic) | Serveur lancé avant la migration, tables déjà créées | `alembic stamp head`, ou repartir d'une base vide en développement |
 | Aucun lieu sur la carte | Serveur Overpass saturé ou hors ligne | Réessayer plus tard ; les lieux déjà chargés restent en cache |
 | Rappels en retard | Économie de batterie du fabricant | Écran « Aide batterie » et alarmes exactes autorisées |
-| Capture d'écran noire | Protection `FLAG_SECURE` des données de santé | Comportement voulu |
+| Capture d'écran noire | Protection `FLAG_SECURE` des données de santé | Comportement voulu en release ; la version debug autorise les captures |
 | Avertissement `Kotlin Gradle Plugin` | Plugin `flutter_image_compress` | Sans effet avec Flutter 3.50 |

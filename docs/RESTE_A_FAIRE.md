@@ -59,7 +59,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 ### A. Installation, sécurité et verrouillage
 - [ ] Installer l'APK sur un téléphone Android physique (idéalement entrée de gamme, Android 10–15).
 - [ ] Parcourir le premier lancement : mention légale obligatoire, création du PIN (vérifier l'avertissement sans porte dérobée), biométrie, profil, explication notifications.
-- [ ] Vérifier que les captures d'écran et l'aperçu dans le sélecteur d'applications récentes sont **bloqués/noirs** (`FLAG_SECURE`).
+- [ ] Sur l'APK **release**, vérifier que les captures d'écran et l'aperçu dans le sélecteur d'applications récentes sont **bloqués/noirs** (`FLAG_SECURE`).
 - [ ] Mettre l'app en arrière-plan au-delà du délai choisi (`Verrouillage automatique`) puis revenir : vérifier que l'écran de verrouillage s'affiche.
 - [ ] Saisir 5 fois un mauvais PIN : vérifier l'apparition du compte à rebours de 30 secondes et le blocage pendant le délai.
 - [ ] Tester « Code PIN oublié ? » : vérifier la **double confirmation** puis la suppression complète et le retour au premier lancement.
