@@ -8,7 +8,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 
 ### Application Flutter (`app/`)
 - **`flutter analyze`** : **0 erreur, 0 warning, 0 info** (exécuté sur Flutter `3.50.4` / Dart `3.14.4`).
-- **`flutter test`** : **70 tests passés** (unitaires, repositories, contraste, widgets, accessibilité et parcours complet). Détail dans [RAPPORT_TESTS.md](RAPPORT_TESTS.md). Les tests unitaires et repositories couvrent notamment :
+- **`flutter test`** : **73 tests passés** (unitaires, repositories, contraste, widgets, accessibilité et parcours complet). Détail dans [RAPPORT_TESTS.md](RAPPORT_TESTS.md). Les tests unitaires et repositories couvrent notamment :
   - **Code PIN (`PinService`)** : validation format 4–6 chiffres, hash PBKDF2-HMAC-SHA256 salé, vérification en temps constant, verrouillage progressif après 5 échecs (30 s, 60 s, 120 s, 300 s, 600 s), refus même du bon PIN pendant le délai.
   - **Chiffrement des photos (`PhotoCipher` & `KeyManager`)** : AES-256-GCM 256 bits, absence de texte en clair, rejet d'une image altérée.
   - **Base Drift chiffrée sur disque (`sqlite3mc`)** : écriture d'un vrai fichier chiffré via `PRAGMA hexkey`, vérification que l'en-tête n'est pas `SQLite format 3` et qu'aucun nom patient n'apparaît en clair, rejet (`SqliteException`) à l'ouverture avec une mauvaise clé, réouverture normale avec la bonne clé.
@@ -35,7 +35,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 
 1. **Exécution interactive sur un téléphone Android physique ou émulateur** : tous les écrans, permissions système Android, biométrie matérielle, caméra/galerie, notifications OS réelles, `FLAG_SECURE`, carte interactive OSM et partage PDF/JSON n'ont pas été lancés sur un terminal physique dans cette session.
 2. **Appel réseau réel vers Google Gemini (`AI_PROVIDER=gemini`)** : l'adaptateur `GeminiPrescriptionAiProvider` (SDK `google-genai`, `types.Part.from_bytes`, `response_schema`) est implémenté mais n'a pas été exécuté contre une vraie clé `AI_API_KEY`.
-3. **Appel réseau réel vers Overpass API et tuiles OpenStreetMap depuis l'app** : seul le parser et le cache ont été testés avec un client Overpass simulé.
+3. **Appel réseau réel vers Overpass API et tuiles OpenStreetMap depuis l'app**  : le client Overpass a été essayé en réel depuis le PC (173 lieux à Ouagadougou), et les tuiles s'affichent sur téléphone. L'affichage des lieux sur téléphone reste à confirmer.
 4. **Build iOS (Xcode / macOS)** : `Info.plist` est préparé en français, mais le projet n'a pas été compilé sur macOS/iOS.
 5. **Lisibilité en plein soleil et lecture avec TalkBack** : contrastes, étiquettes et tailles de cibles sont testés automatiquement, mais personne n'a encore essayé l'app dehors ni avec TalkBack. Le test d'utilisabilité proposé dans [DESIGN_UX.md](DESIGN_UX.md) reste à faire.
 6. **Serveur `uvicorn` lancé en conditions réseau réelles avec un téléphone sur Wi-Fi local**.

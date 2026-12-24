@@ -303,7 +303,7 @@ Exemple de réponse de `/prescriptions/analyze` :
 | Tuiles OpenStreetMap | `GET https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Fond de carte | Aucune (User-Agent identifiable exigé) |
 | Google Gemini (facultatif) | Appelée par le backend uniquement | Lecture de l'ordonnance | Clé dans `backend/.env` |
 
-Le serveur Overpass public est partagé et parfois saturé. Dans ce cas, l'app affiche les lieux en cache ou un message clair.
+Les serveurs Overpass publics sont partagés et souvent saturés. L'app en essaie trois (`overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee`), avec des pauses, puis affiche les lieux en cache ou un message avec « Réessayer ». La position envoyée est arrondie à environ 100 m.
 
 ---
 

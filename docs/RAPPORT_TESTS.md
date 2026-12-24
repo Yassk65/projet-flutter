@@ -7,7 +7,7 @@ Exécution du 24/12/2026, branche `jordy`, Flutter 3.50.4 / Dart 3.14.4, Windows
 | Niveau | Tests | Résultat |
 |---|---|---|
 | Analyse statique (`flutter analyze`) | — | ✅ Aucun problème |
-| Unitaires et repositories (Flutter) | 36 | ✅ 36 réussis |
+| Unitaires et repositories (Flutter) | 39 | ✅ 39 réussis |
 | Contraste des thèmes | 4 | ✅ 4 réussis |
 | Widgets | 29 | ✅ 29 réussis |
 | Parcours complet, exécuté sur PC | 1 | ✅ Réussi |
@@ -37,7 +37,7 @@ Les tests n'utilisent jamais le réseau : l'API, Overpass, le GPS et les notific
 | `step2_medications_and_reminders_test.dart` | 9 | Calcul des prises, passage à « Oublié », pas de faux oubli à la saisie, report, dépôt des médicaments |
 | `step3_health_log_test.dart` | 4 | Refus des valeurs impossibles, normalisation, dépôt du carnet |
 | `step4_prescriptions_and_consent_test.dart` | 2 | Consentement, aucun rappel créé avant validation humaine |
-| `step5_care_map_test.dart` | 2 | Lecture du JSON Overpass, cache hors ligne |
+| `step5_care_map_test.dart` | 5 | Lecture du JSON Overpass, cache hors ligne, serveurs saturés, réseau coupé, réponse incomplète |
 | `step6_export_and_wipe_test.dart` | 1 | Export JSON sans secret, PDF valide |
 | `theme_contraste_test.dart` | 4 | Contraste d'au moins 4,5:1 (clair, sombre) et 7:1 (plein soleil) |
 | `backend_api_client_test.dart` | 13 | Lecture du JSON de l'API, session, jeton expiré, erreurs 401 à 504, réseau coupé |
@@ -53,6 +53,8 @@ Les tests n'utilisent jamais le réseau : l'API, Overpass, le GPS et les notific
 | `accessibilite_test.dart` | 3 | Mêmes écrans et verrouillage, dans les 3 thèmes : cibles d'au moins 48 dp, étiquettes pour TalkBack, contraste affiché (sauf sur le fond de carte) |
 
 `tool/captures_test.dart` n'est pas un test : il génère les images de `docs/captures/`.
+
+Essai réel du 24/12/2026, depuis le PC : le client de l'app a reçu 173 lieux autour de Ouagadougou (rayon de 6 km).
 
 ### 3.3 Parcours complet
 
@@ -77,6 +79,9 @@ Le même scénario existe dans `integration_test/` pour un appareil Android. Mê
 | B7 | Forme « Comprimé » enregistrée pour tout médicament scanné | Choix obligatoire à la validation | Oui, dédié |
 | B8 | Un horaire déjà passé au moment de la saisie comptait comme « Oublié » | Prise ignorée si le rappel n'existait pas encore ; prochaine prise annoncée | Oui, dédié |
 | B9 | PIN de moins de 4 chiffres ignoré sans message | Message sous le champ | Non |
+| B10 | Aucun lieu sur la carte quand le serveur Overpass est saturé (constaté sur téléphone) | Trois serveurs essayés à tour de rôle, avec pauses, et bouton « Réessayer » | Oui, dédié |
+| B11 | Liste limitée à 120 lieux : 53 sur 173 manquaient à Ouagadougou | Limite portée à 600 | Essai réel |
+| B12 | « 0 lieu (enregistrés) » et « Aucun lieu trouvé » affichés après un échec réseau | « Lieux non chargés » | Oui, dédié |
 
 Les tests dédiés à B3 et B4 échouent sur l'ancienne version et réussissent après correction.
 
