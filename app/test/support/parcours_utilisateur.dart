@@ -43,8 +43,8 @@ Future<void> parcoursNouveauPatient(WidgetTester tester) async {
 
   // 6. Ajout d'un médicament avec le rappel quotidien proposé.
   await tapVisible(tester, find.text('Médicaments'));
-  await pumpUntilFound(tester, find.text('Ajouter'));
-  await tapVisible(tester, find.text('Ajouter').last);
+  await pumpUntilFound(tester, find.text('Ajouter un médicament'));
+  await tapVisible(tester, find.text('Ajouter un médicament').last);
   await pumpUntilFound(tester, field('Nom du médicament *'));
   await tester.enterText(field('Nom du médicament *'), 'Metformine');
   await tester.enterText(field('Dosage *'), '500 mg');
@@ -53,9 +53,9 @@ Future<void> parcoursNouveauPatient(WidgetTester tester) async {
   await tapVisible(tester, find.text('Enregistrer les rappels'));
   await pumpUntilFound(tester, find.textContaining('Metformine'));
 
-  // 7. La prise du jour apparaît sur l'accueil.
+  // 7. La prochaine prise apparaît sur l'accueil (demain si l'heure est passée).
   await tapVisible(tester, find.text("Aujourd'hui").last);
-  await pumpUntilFound(tester, find.textContaining('Prises du jour'));
+  await pumpUntilFound(tester, find.textContaining('Metformine'));
 
   // 8. Mesure de tension dans le carnet.
   await tapVisible(tester, find.text('Carnet'));

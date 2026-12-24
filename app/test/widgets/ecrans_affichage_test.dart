@@ -9,7 +9,7 @@ import '../support/test_app.dart';
 /// Texte attendu sur chaque écran une fois ses données chargées.
 const _screens = {
   '/today': "Aucune prise prévue aujourd'hui",
-  '/medications': 'Notification test',
+  '/medications': 'Vérifier mes rappels',
   '/health-log': 'Aucune mesure sur cette période',
   '/map': 'Pharmacies',
   '/more': 'Préférences',

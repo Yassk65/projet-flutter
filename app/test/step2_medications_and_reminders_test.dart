@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sante_faso/core/database/app_database.dart';
 import 'package:sante_faso/core/services/notification_service.dart';
@@ -239,6 +240,13 @@ void main() {
         ],
       );
 
+      // Horaires saisis la veille : les rappels existaient déjà ce jour-là.
+      await db
+          .update(db.medicationSchedules)
+          .write(
+            MedicationSchedulesCompanion(updatedAt: Value(DateTime(2026, 12, 22))),
+          );
+
       // Réconciliation à 10h30 : la prise de 08h00 (délai 2h) devient missed, celle de 20h00 reste pending
       await medRepo.reconcileAndSyncReminders(
         profileId: profile.id,
@@ -288,6 +296,39 @@ void main() {
           .watchIntakesForDay(profileId: profile.id, day: day)
           .first;
       expect(afterTaken[1].status, equals(IntakeStatus.taken));
+    });
+
+    test('un horaire déjà passé à la saisie n\'est pas compté comme oublié', () async {
+      final db = AppDatabase.forTesting();
+      addTearDown(db.close);
+      final profile = await DriftProfileRepository(db).upsertPrimaryProfile(
+        displayName: 'Salif Traoré',
+        conditions: const [],
+      );
+      final repo = DriftMedicationRepository(db, FakeNotificationService());
+      final now = DateTime.now();
+      final day = DateTime(now.year, now.month, now.day);
+      await repo.saveMedication(
+        profileId: profile.id,
+        name: 'Amlodipine',
+        dosageText: '5 mg',
+        form: MedicationForm.tablet,
+        startDate: day,
+        schedules: const [
+          ScheduleDraft(timeOfDayMinutes: 0),
+          ScheduleDraft(timeOfDayMinutes: 23 * 60 + 59),
+        ],
+      );
+      // En fin de journée, seule la prise prévue après la saisie compte.
+      await repo.reconcileAndSyncReminders(
+        profileId: profile.id,
+        missedDelayMinutes: 0,
+        now: DateTime(now.year, now.month, now.day, 23, 59, 30),
+      );
+      final intakes = await repo
+          .watchIntakesForDay(profileId: profile.id, day: day)
+          .first;
+      expect(intakes.map((i) => i.scheduledAt.hour), [23]);
     });
   });
 }

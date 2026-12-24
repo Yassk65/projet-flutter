@@ -136,10 +136,7 @@ Future<TestApp> pumpTestApp(
         displayName: 'Awa',
         conditions: const [],
       );
-      await repo.updatePreferences(
-        profileId: profile.id,
-        themeMode: themeMode,
-      );
+      await repo.updatePreferences(profileId: profile.id, themeMode: themeMode);
     });
   }
 
@@ -151,8 +148,7 @@ Future<TestApp> pumpTestApp(
       biometricServiceProvider.overrideWithValue(NoBiometrics()),
       notificationServiceProvider.overrideWithValue(notifications),
       overpassClientProvider.overrideWithValue(overpass ?? FakeOverpass()),
-      if (backend != null)
-        backendApiClientProvider.overrideWithValue(backend),
+      if (backend != null) backendApiClientProvider.overrideWithValue(backend),
     ],
   );
 
@@ -217,6 +213,8 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) =>
 Future<void> unlock(WidgetTester tester) async {
   await pumpUntilFound(tester, find.text('Déverrouiller'));
   await tester.enterText(find.byType(EditableText), testPin);
+  // Le champ actif se recadre lui-même : attendre qu'il ait fini.
+  await tester.pump(const Duration(milliseconds: 500));
   await tapVisible(tester, find.text('Déverrouiller'));
   await pumpUntilFound(tester, find.text('Bonjour Awa'));
 }
