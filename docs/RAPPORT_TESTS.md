@@ -13,7 +13,7 @@ Exécution du 24/12/2026, branche `jordy`, Flutter 3.50.4 / Dart 3.14.4, Windows
 | Parcours complet, exécuté sur PC | 1 | ✅ Réussi |
 | Parcours complet sur appareil (`integration_test`) | 1 | ⏳ Écrit, à exécuter |
 | Backend (`pytest`) | 4 | ✅ 4 réussis |
-| Compilation APK release | — | ⏳ À confirmer |
+| Compilation APK release | — | ✅ 74,5 Mo, signature de démonstration (clé debug) |
 | Tests manuels | 20 | ⏳ À exécuter |
 
 ## 2. Stratégie
