@@ -20,6 +20,7 @@ Application mobile **hors ligne d'abord** (Flutter + backend FastAPI SQLite) d'a
 - `backend/` : API **FastAPI** sur **SQLite async** (`SQLAlchemy 2 + aiosqlite + Alembic`, `PRAGMA foreign_keys=ON`, mode WAL), authentification **JWT (15 min) + refresh token tournant haché (30 j)**, mots de passe **Argon2id**, gestion du consentement (403 si absent), fournisseur IA derrière une interface (`AI_PROVIDER=fake` par défaut, adaptateur `gemini` officiel `google-genai` activable par `.env`).
 - `docs/` :
   - [ARCHITECTURE.md](docs/ARCHITECTURE.md) : besoin, architecture, choix techniques, API
+  - [DESIGN_UX.md](docs/DESIGN_UX.md) : conception UI/UX, mode plein soleil, accessibilité, images des écrans
   - [RAPPORT_TESTS.md](docs/RAPPORT_TESTS.md) : stratégie et résultats des tests
   - [NOTICE_DEPLOIEMENT.md](docs/NOTICE_DEPLOIEMENT.md) : installation, signature, génération des livrables
   - [RESTE_A_FAIRE.md](docs/RESTE_A_FAIRE.md) : état du projet et tests terrain

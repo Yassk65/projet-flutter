@@ -8,7 +8,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 
 ### Application Flutter (`app/`)
 - **`flutter analyze`** : **0 erreur, 0 warning, 0 info** (exécuté sur Flutter `3.50.4` / Dart `3.14.4`).
-- **`flutter test`** : **53 tests passés** (unitaires, repositories, widgets et parcours complet). Détail dans [RAPPORT_TESTS.md](RAPPORT_TESTS.md). Les tests unitaires et repositories couvrent notamment :
+- **`flutter test`** : **70 tests passés** (unitaires, repositories, contraste, widgets, accessibilité et parcours complet). Détail dans [RAPPORT_TESTS.md](RAPPORT_TESTS.md). Les tests unitaires et repositories couvrent notamment :
   - **Code PIN (`PinService`)** : validation format 4–6 chiffres, hash PBKDF2-HMAC-SHA256 salé, vérification en temps constant, verrouillage progressif après 5 échecs (30 s, 60 s, 120 s, 300 s, 600 s), refus même du bon PIN pendant le délai.
   - **Chiffrement des photos (`PhotoCipher` & `KeyManager`)** : AES-256-GCM 256 bits, absence de texte en clair, rejet d'une image altérée.
   - **Base Drift chiffrée sur disque (`sqlite3mc`)** : écriture d'un vrai fichier chiffré via `PRAGMA hexkey`, vérification que l'en-tête n'est pas `SQLite format 3` et qu'aucun nom patient n'apparaît en clair, rejet (`SqliteException`) à l'ouverture avec une mauvaise clé, réouverture normale avec la bonne clé.
@@ -37,7 +37,8 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 2. **Appel réseau réel vers Google Gemini (`AI_PROVIDER=gemini`)** : l'adaptateur `GeminiPrescriptionAiProvider` (SDK `google-genai`, `types.Part.from_bytes`, `response_schema`) est implémenté mais n'a pas été exécuté contre une vraie clé `AI_API_KEY`.
 3. **Appel réseau réel vers Overpass API et tuiles OpenStreetMap depuis l'app** : seul le parser et le cache ont été testés avec un client Overpass simulé.
 4. **Build iOS (Xcode / macOS)** : `Info.plist` est préparé en français, mais le projet n'a pas été compilé sur macOS/iOS.
-5. **Serveur `uvicorn` lancé en conditions réseau réelles avec un téléphone sur Wi-Fi local**.
+5. **Lisibilité en plein soleil et lecture avec TalkBack** : contrastes, étiquettes et tailles de cibles sont testés automatiquement, mais personne n'a encore essayé l'app dehors ni avec TalkBack. Le test d'utilisabilité proposé dans [DESIGN_UX.md](DESIGN_UX.md) reste à faire.
+6. **Serveur `uvicorn` lancé en conditions réseau réelles avec un téléphone sur Wi-Fi local**.
 
 ---
 
@@ -48,7 +49,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 3. **Signature de l'APK** : sans fichier `app/android/key.properties`, l'APK release est signé avec la clé `debug`. Un keystore dédié est obligatoire avant toute distribution (voir [NOTICE_DEPLOIEMENT.md](NOTICE_DEPLOIEMENT.md)).
 4. **Avertissement Gradle sur `flutter_image_compress_common`** : le plugin applique encore le Kotlin Gradle Plugin classique (warning Flutter 3.50, sans blocage aujourd'hui ; à surveiller lors des mises à jour du plugin).
 5. **Rate limiter backend en mémoire** : le limiteur de requêtes (`SlidingWindowRateLimiter`) convient à un déploiement mono-processus SQLite ; si plusieurs workers uvicorn sont lancés, un stockage partagé serait nécessaire.
-6. **Bouton « Modifier / Ré-autoriser » hors ligne sur Consentements** : l'octroi d'un consentement depuis `Plus → Consentements` requiert de joindre `/api/v1/health` pour lire le nom exact du fournisseur IA actif (choix de sécurité volontaire pour ne jamais consentir à l'aveugle).
+6. **Bouton « Lire et donner mon accord » hors ligne sur Consentements** : l'octroi d'un consentement depuis `Plus → Consentements` requiert de joindre `/api/v1/health` pour lire le nom exact du fournisseur IA actif (choix de sécurité volontaire pour ne jamais consentir à l'aveugle).
 7. **Couverture OpenStreetMap au Burkina Faso** : hors Ouagadougou et Bobo-Dioulasso, certaines pharmacies ou CSPS peuvent manquer dans OSM ; l'interface affiche un message explicite en cas de zone vide.
 8. **Changement de code PIN depuis `Plus`** : en V1, le PIN est créé au premier lancement (et réinitialisable uniquement via effacement total en cas d'oubli). Un écran dédié « Changer mon code PIN (en connaissant l'ancien) » peut être ajouté en amélioration V1.1.
 

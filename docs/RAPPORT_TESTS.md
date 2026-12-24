@@ -7,13 +7,14 @@ Exécution du 24/12/2026, branche `jordy`, Flutter 3.50.4 / Dart 3.14.4, Windows
 | Niveau | Tests | Résultat |
 |---|---|---|
 | Analyse statique (`flutter analyze`) | — | ✅ Aucun problème |
-| Unitaires et repositories (Flutter) | 35 | ✅ 35 réussis |
-| Widgets | 17 | ✅ 17 réussis |
+| Unitaires et repositories (Flutter) | 36 | ✅ 36 réussis |
+| Contraste des thèmes | 4 | ✅ 4 réussis |
+| Widgets | 29 | ✅ 29 réussis |
 | Parcours complet, exécuté sur PC | 1 | ✅ Réussi |
 | Parcours complet sur appareil (`integration_test`) | 1 | ⏳ Écrit, à exécuter |
 | Backend (`pytest`) | 4 | ✅ 4 réussis |
 | Compilation APK release | — | ⏳ À confirmer |
-| Tests manuels | 16 | ⏳ À exécuter |
+| Tests manuels | 20 | ⏳ À exécuter |
 
 ## 2. Stratégie
 
@@ -33,11 +34,12 @@ Les tests n'utilisent jamais le réseau : l'API, Overpass, le GPS et les notific
 | Fichier (`app/test/`) | Tests | Ce qui est vérifié |
 |---|---|---|
 | `step1_security_and_profile_test.dart` | 5 | PIN et délai après 5 échecs, photos AES-256-GCM, base chiffrée sur disque, profil, conversions de glycémie |
-| `step2_medications_and_reminders_test.dart` | 8 | Calcul des prises, passage à « Oublié », report, dépôt des médicaments |
+| `step2_medications_and_reminders_test.dart` | 9 | Calcul des prises, passage à « Oublié », pas de faux oubli à la saisie, report, dépôt des médicaments |
 | `step3_health_log_test.dart` | 4 | Refus des valeurs impossibles, normalisation, dépôt du carnet |
 | `step4_prescriptions_and_consent_test.dart` | 2 | Consentement, aucun rappel créé avant validation humaine |
 | `step5_care_map_test.dart` | 2 | Lecture du JSON Overpass, cache hors ligne |
 | `step6_export_and_wipe_test.dart` | 1 | Export JSON sans secret, PDF valide |
+| `theme_contraste_test.dart` | 4 | Contraste d'au moins 4,5:1 (clair, sombre) et 7:1 (plein soleil) |
 | `backend_api_client_test.dart` | 13 | Lecture du JSON de l'API, session, jeton expiré, erreurs 401 à 504, réseau coupé |
 
 ### 3.2 Widgets
@@ -46,8 +48,11 @@ Les tests n'utilisent jamais le réseau : l'API, Overpass, le GPS et les notific
 |---|---|---|
 | `ecrans_affichage_test.dart` | 8 | 15 écrans parcourus en entier sans débordement en 360×640, 320×568, 740×360 et 1024×768 ; navigation adaptative ; thèmes clair et sombre |
 | `cas_limites_test.dart` | 9 | Mauvais PIN, tension impossible, carte hors ligne, vide, permission refusée, GPS désactivé, serveur injoignable |
+| `ergonomie_test.dart` | 6 | Mode plein soleil, annulation d'une prise, forme obligatoire après un scan, délais écrits, prises simultanées, axe du graphique |
+| `texte_agrandi_test.dart` | 3 | 18 écrans remplis de données, texte à 200 %, en 320×568, 360×800 et 740×360 : rien n'est coupé |
+| `accessibilite_test.dart` | 3 | Mêmes écrans et verrouillage, dans les 3 thèmes : cibles d'au moins 48 dp, étiquettes pour TalkBack, contraste affiché (sauf sur le fond de carte) |
 
-Limite : les écrans sont affichés avec un profil sans médicament ni mesure. Les listes remplies ne sont couvertes que par le parcours.
+`tool/captures_test.dart` n'est pas un test : il génère les images de `docs/captures/`.
 
 ### 3.3 Parcours complet
 
@@ -69,6 +74,9 @@ Le même scénario existe dans `integration_test/` pour un appareil Android. Mê
 | B4 | Erreur 422 du serveur : exception de type au lieu d'un message | Lecture sûre du champ `detail` | Oui, dédié |
 | B5 | Langue française non déclarée pour les composants Cupertino | Délégués de langue complets | Tous les tests de widgets |
 | B6 | Lignes de titre rigides, susceptibles de déborder avec une grande taille de texte | Passage à la ligne automatique | Affichage |
+| B7 | Forme « Comprimé » enregistrée pour tout médicament scanné | Choix obligatoire à la validation | Oui, dédié |
+| B8 | Un horaire déjà passé au moment de la saisie comptait comme « Oublié » | Prise ignorée si le rappel n'existait pas encore ; prochaine prise annoncée | Oui, dédié |
+| B9 | PIN de moins de 4 chiffres ignoré sans message | Message sous le champ | Non |
 
 Les tests dédiés à B3 et B4 échouent sur l'ancienne version et réussissent après correction.
 
@@ -96,6 +104,10 @@ Testeur : ____________  Date : ____________  Appareil et version Android : _____
 | M14 | Arrêter le backend, relancer une analyse | Message d'erreur clair, photo conservée | | ⏳ |
 | M15 | Export PDF | PDF lisible, accents corrects | | ⏳ |
 | M16 | Supprimer toutes les données | Retour au premier lancement | | ⏳ |
+| M17 | Dehors, au soleil : toucher l'icône soleil de l'accueil | Écran au maximum de luminosité, prochaine prise lisible à bout de bras | | ⏳ |
+| M18 | Réglages Android : police et affichage au maximum | Tout reste lisible, rien n'est coupé | | ⏳ |
+| M19 | TalkBack activé : valider une prise | Chaque bouton est annoncé, la prise est validée | | ⏳ |
+| M20 | Toucher « Pris », puis « Annuler » | La prise redevient à prendre | | ⏳ |
 
 ## 6. Appareils et versions d'OS
 
