@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
 import 'package:sante_faso/l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -16,12 +17,9 @@ class MedicalReferencesScreen extends ConsumerWidget {
     if (uri == null) return;
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Impossible d\'ouvrir le lien externe (vérifiez votre connexion internet).',
-          ),
-        ),
+      showMessage(
+        context,
+        'Impossible d\'ouvrir le lien externe (vérifiez votre connexion internet).',
       );
     }
   }
@@ -44,12 +42,10 @@ class MedicalReferencesScreen extends ConsumerWidget {
             return const AppEmptyView(
               icon: Icons.menu_book_outlined,
               title: 'Aucune ressource disponible',
-              subtitle:
-                  'En cas de doute médical, consultez directement un médecin, un pharmacien ou un CSPS.',
+              subtitle: 'En cas de doute médical, consultez directement un médecin, un pharmacien ou un CSPS.',
             );
           }
-          return ListView(
-            padding: const EdgeInsets.all(16),
+          return PageList(
             children: [
               MedicalDisclaimerBanner(message: l10n.medicalDisclaimerFull),
               const SizedBox(height: 16),
@@ -74,9 +70,9 @@ class MedicalReferencesScreen extends ConsumerWidget {
                           'Source : ${item.sourceName} (${item.sourceDate})',
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                         const SizedBox(height: 12),

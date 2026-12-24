@@ -1,9 +1,14 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
+import 'package:sante_faso/features/medications/presentation/intake_widgets.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
 import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
@@ -16,6 +21,23 @@ class TodayScreen extends ConsumerStatefulWidget {
 }
 
 class _TodayScreenState extends ConsumerState<TodayScreen> {
+  Timer? _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    // Garde « dans 25 min » exact tant que l'écran reste ouvert.
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    super.dispose();
+  }
+
   Future<void> _reconcile() async {
     final profile = ref.read(primaryProfileProvider).value;
     if (profile == null) return;
@@ -27,412 +49,266 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     ref.invalidate(notificationPermissionStatusProvider);
   }
 
+  Future<void> _reset(IntakeLogEntity intake) async {
+    final repo = await ref.read(medicationRepositoryProvider.future);
+    await repo.resetIntake(intake.id);
+    await _reconcile();
+  }
+
   Future<void> _markTaken(IntakeLogEntity intake) async {
+    HapticFeedback.mediumImpact();
     final repo = await ref.read(medicationRepositoryProvider.future);
     await repo.markIntakeTaken(intake.id);
     await _reconcile();
+    if (!mounted) return;
+    showMessage(
+      context,
+      '${intake.medicationName} : pris.',
+      onUndo: () => _reset(intake),
+    );
   }
 
   Future<void> _markSkipped(IntakeLogEntity intake) async {
     final repo = await ref.read(medicationRepositoryProvider.future);
     await repo.markIntakeSkipped(intake.id);
     await _reconcile();
+    if (!mounted) return;
+    showMessage(
+      context,
+      '${intake.medicationName} : noté « Non pris ».',
+      onUndo: () => _reset(intake),
+    );
   }
 
-  Future<void> _snooze(IntakeLogEntity intake, int minutes) async {
+  Future<void> _snooze(IntakeLogEntity intake) async {
+    final minutes = await showAppSheet<int>(
+      context,
+      title: 'Reporter la prise',
+      subtitle: 'Dans combien de temps voulez-vous être rappelé ?',
+      children: (ctx) => [
+        for (final m in const [10, 30, 60]) ...[
+          OutlinedButton(
+            onPressed: () => Navigator.of(ctx).pop(m),
+            child: Text(m == 60 ? 'Dans 1 heure' : 'Dans $m minutes'),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+    if (minutes == null) return;
     final repo = await ref.read(medicationRepositoryProvider.future);
     await repo.snoozeIntake(intake.id, minutes: minutes);
     await _reconcile();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Rappel reporté de $minutes minutes.')),
+    showMessage(
+      context,
+      'Rappel reporté de $minutes minutes.',
+      onUndo: () => _reset(intake),
     );
   }
 
-  Future<void> _showSnoozeSheet(IntakeLogEntity intake) async {
-    final minutes = await showModalBottomSheet<int>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Reporter la prise',
-                style: Theme.of(ctx).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Choisissez dans combien de temps vous souhaitez être rappelé.',
-                style: Theme.of(ctx).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 16),
-              for (final m in const [10, 30, 60]) ...[
-                FilledButton.tonalIcon(
-                  onPressed: () => Navigator.of(ctx).pop(m),
-                  icon: const Icon(Icons.snooze),
-                  label: Text('Reporter de $m minutes'),
-                ),
-                const SizedBox(height: 10),
-              ],
-            ],
+  /// Réponse ou correction pour une prise de la liste.
+  Future<void> _openIntake(IntakeLogEntity intake) async {
+    final open = isOpenIntake(intake);
+    final action = await showAppSheet<Future<void> Function(IntakeLogEntity)>(
+      context,
+      title: intake.medicationName,
+      subtitle:
+          '${formatTime(intake.scheduledAt)} · ${intake.dosageText} · Quantité : ${intake.doseQuantityText}',
+      children: (ctx) => [
+        if (intake.status != IntakeStatus.taken)
+          PrimaryButton(
+            label: 'Pris',
+            icon: Icons.check,
+            onPressed: () => Navigator.of(ctx).pop(_markTaken),
           ),
-        ),
-      ),
+        if (open) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(_snooze),
+            icon: const Icon(Icons.snooze),
+            label: const Text('Reporter'),
+          ),
+        ],
+        if (intake.status != IntakeStatus.skipped &&
+            intake.status != IntakeStatus.taken) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(_markSkipped),
+            icon: const Icon(Icons.close),
+            label: const Text('Non pris'),
+          ),
+        ],
+        if (intake.status == IntakeStatus.taken ||
+            intake.status == IntakeStatus.skipped) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(_reset),
+            icon: const Icon(Icons.undo),
+            label: const Text('Annuler cette réponse'),
+          ),
+        ],
+      ],
     );
-    if (minutes != null) {
-      await _snooze(intake, minutes);
-    }
+    await action?.call(intake);
   }
 
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(primaryProfileProvider).value;
     final intakesAsync = ref.watch(todayIntakesProvider);
-    final notifPermsAsync = ref.watch(notificationPermissionStatusProvider);
-    final dateLabel = DateFormat('EEEE d MMMM', 'fr_FR').format(DateTime.now());
+    final permission = ref.watch(notificationPermissionStatusProvider).value;
+    final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text("Aujourd'hui"),
-            Text(
-              dateLabel,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
-        ),
+        title: const Text("Aujourd'hui"),
         actions: [
+          const SunModeButton(),
           IconButton(
             tooltip: 'Actualiser les rappels',
             onPressed: _reconcile,
             icon: const Icon(Icons.refresh),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: _reconcile,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: PageList(
+          physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            if (profile != null) ...[
-              Text(
-                'Bonjour ${profile.displayName}',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-            ],
-
-            // Alerte si les rappels ou alarmes exactes sont bloqués
-            notifPermsAsync.when(
-              data: (perm) {
-                if (perm.isFullyOperational) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Card(
-                    color: scheme.errorContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.notifications_off_outlined,
-                                color: scheme.onErrorContainer,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  !perm.notificationsEnabled
-                                      ? 'Rappels bloqués sur ce téléphone'
-                                      : 'Alarmes exactes non autorisées',
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(
-                                        color: scheme.onErrorContainer,
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Activez les notifications et vérifiez l\'économie de batterie pour recevoir vos rappels à l\'heure.',
-                            style: TextStyle(color: scheme.onErrorContainer),
-                          ),
-                          const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 8,
-                            children: [
-                              FilledButton.icon(
-                                onPressed: () async {
-                                  await ref
-                                      .read(notificationServiceProvider)
-                                      .requestPermissions();
-                                  await _reconcile();
-                                },
-                                icon: const Icon(Icons.notifications_active),
-                                label: const Text('Autoriser'),
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: () => context.push('/battery-guide'),
-                                icon: const Icon(Icons.battery_saver),
-                                label: const Text('Aide batterie'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-              loading: () => const SizedBox.shrink(),
-              error: (_, _) => const SizedBox.shrink(),
+            if (profile != null)
+              Text('Bonjour ${profile.displayName}', style: text.headlineSmall),
+            Text(
+              DateFormat('EEEE d MMMM', 'fr_FR').format(DateTime.now()),
+              style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
             ),
-
-            // Bouton principal : Scanner une ordonnance
-            FilledButton.icon(
+            const SizedBox(height: 16),
+            if (permission != null && !permission.isFullyOperational) ...[
+              Notice(
+                tone: Tone.danger,
+                icon: Icons.notifications_off_outlined,
+                title: permission.notificationsEnabled
+                    ? 'Vos rappels peuvent arriver en retard'
+                    : 'Vos rappels sont bloqués',
+                message: permission.notificationsEnabled
+                    ? 'Autorisez les alarmes exactes pour être prévenu à l\'heure.'
+                    : 'Autorisez les notifications pour être prévenu de vos prises.',
+                actions: [
+                  FilledButton(
+                    onPressed: () async {
+                      await ref
+                          .read(notificationServiceProvider)
+                          .requestPermissions();
+                      await _reconcile();
+                    },
+                    child: const Text('Autoriser'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => context.push('/battery-guide'),
+                    child: const Text('Aide batterie'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
+            ...intakesAsync.when(
+              loading: () => const [
+                AppLoadingView(message: 'Calcul des prises du jour…'),
+              ],
+              error: (_, _) => [
+                AppErrorView(
+                  message: 'Impossible de charger les prises du jour.',
+                  onRetry: () => ref.invalidate(todayIntakesProvider),
+                ),
+              ],
+              data: _buildDay,
+            ),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
               onPressed: () => context.push('/scan'),
               icon: const Icon(Icons.document_scanner_outlined),
               label: const Text('Scanner une ordonnance'),
-            ),
-            const SizedBox(height: 18),
-
-            // Prises du jour
-            intakesAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: AppLoadingView(message: 'Calcul des prises du jour…'),
-              ),
-              error: (_, _) => AppErrorView(
-                message: 'Impossible de charger les prises du jour.',
-                onRetry: () => ref.invalidate(todayIntakesProvider),
-              ),
-              data: (intakes) {
-                if (intakes.isEmpty) {
-                  return AppEmptyView(
-                    icon: Icons.medication_outlined,
-                    title: 'Aucune prise prévue aujourd\'hui',
-                    subtitle:
-                        'Ajoutez un médicament dans l\'onglet Médicaments ou scannez une ordonnance.',
-                    actionLabel: 'Ajouter un médicament',
-                    actionIcon: Icons.add,
-                    onAction: () => context.push('/medications/new'),
-                  );
-                }
-
-                final takenCount = intakes
-                    .where((i) => i.status == IntakeStatus.taken)
-                    .length;
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Prises du jour ($takenCount/${intakes.length})',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          TextButton.icon(
-                            onPressed: () => context.push('/medications/history'),
-                            icon: const Icon(Icons.history),
-                            label: const Text('Historique'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    for (final intake in intakes) ...[
-                      _IntakeCard(
-                        intake: intake,
-                        onTaken: () => _markTaken(intake),
-                        onSnooze: () => _showSnoozeSheet(intake),
-                        onSkipped: () => _markSkipped(intake),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                  ],
-                );
-              },
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _IntakeCard extends StatelessWidget {
-  const _IntakeCard({
-    required this.intake,
-    required this.onTaken,
-    required this.onSnooze,
-    required this.onSkipped,
-  });
+  List<Widget> _buildDay(List<IntakeLogEntity> intakes) {
+    final upcoming = nextDoseSentence(
+      ref.watch(medicationsListProvider).value ?? const [],
+      DateTime.now(),
+    );
+    if (intakes.isEmpty && upcoming != null) {
+      return [
+        Notice(
+          tone: Tone.info,
+          icon: Icons.event_available,
+          title: 'Rien à prendre aujourd\'hui',
+          message: upcoming,
+        ),
+      ];
+    }
+    if (intakes.isEmpty) {
+      return [
+        AppEmptyView(
+          icon: Icons.medication_outlined,
+          title: 'Aucune prise prévue aujourd\'hui',
+          subtitle: 'Ajoutez un médicament pour recevoir un rappel à chaque prise, même sans internet.',
+          actionLabel: 'Ajouter un médicament',
+          onAction: () => context.push('/medications/new'),
+        ),
+      ];
+    }
 
-  final IntakeLogEntity intake;
-  final VoidCallback onTaken;
-  final VoidCallback onSnooze;
-  final VoidCallback onSkipped;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final timeStr = DateFormat('HH:mm').format(intake.scheduledAt);
-    final snoozeStr = intake.snoozedUntil == null
-        ? null
-        : DateFormat('HH:mm').format(intake.snoozedUntil!);
-
-    final (badgeBg, badgeFg, icon) = switch (intake.status) {
-      IntakeStatus.taken => (
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
-        Icons.check_circle,
-      ),
-      IntakeStatus.snoozed => (
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
-        Icons.snooze,
-      ),
-      IntakeStatus.missed => (
-        scheme.errorContainer,
-        scheme.onErrorContainer,
-        Icons.warning_amber,
-      ),
-      IntakeStatus.skipped => (
-        scheme.surfaceContainerHighest,
-        scheme.onSurfaceVariant,
-        Icons.block,
-      ),
-      IntakeStatus.pending => (
-        scheme.surfaceContainerHighest,
-        scheme.onSurface,
-        Icons.schedule,
-      ),
-    };
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  timeStr,
-                  style: text.titleLarge?.copyWith(color: scheme.primary),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(intake.medicationName, style: text.titleMedium),
-                      Text(
-                        '${intake.dosageText} • Quantité : ${intake.doseQuantityText}',
-                        style: text.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon, size: 16, color: badgeFg),
-                      const SizedBox(width: 4),
-                      Text(
-                        intake.status.labelFr,
-                        style: TextStyle(
-                          color: badgeFg,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (intake.status == IntakeStatus.snoozed && snoozeStr != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Nouveau rappel prévu à $snoozeStr.',
-                style: text.bodyMedium?.copyWith(color: scheme.secondary),
-              ),
-            ],
-            if (intake.status == IntakeStatus.missed) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: scheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'Prise marquée oubliée. Ne doublez jamais la dose suivante sans l\'avis d\'un médecin ou d\'un pharmacien.',
-                  style: text.bodyMedium?.copyWith(
-                    color: scheme.onSecondaryContainer,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-            if (intake.status == IntakeStatus.pending ||
-                intake.status == IntakeStatus.snoozed) ...[
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    onPressed: onTaken,
-                    icon: const Icon(Icons.check),
-                    label: const Text('Pris'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: onSnooze,
-                    icon: const Icon(Icons.snooze),
-                    label: const Text('Reporter'),
-                  ),
-                  TextButton.icon(
-                    onPressed: onSkipped,
-                    icon: const Icon(Icons.close),
-                    label: const Text('Non pris'),
-                  ),
-                ],
-              ),
-            ],
-          ],
+    final next = nextIntakes(intakes);
+    final others = intakes.where((i) => !next.contains(i)).toList();
+    return [
+      if (next.isEmpty)
+        Notice(
+          tone: Tone.success,
+          title: 'Rien d\'autre à prendre aujourd\'hui',
+          message:
+              upcoming ??
+              'Toutes les prises du jour sont passées ou ont une réponse.',
+        )
+      else
+        NextIntakePanel(
+          intakes: next,
+          onTaken: _markTaken,
+          onSnooze: _snooze,
+          onSkipped: _markSkipped,
+        ),
+      SectionTitle(
+        'Prises du jour',
+        trailing: TextButton.icon(
+          onPressed: () => context.push('/medications/history'),
+          icon: const Icon(Icons.history),
+          label: const Text('Historique'),
         ),
       ),
-    );
+      DayBand(intakes: intakes),
+      if (intakes.any((i) => i.status == IntakeStatus.missed)) ...[
+        const SizedBox(height: 14),
+        const Notice(
+          tone: Tone.attention,
+          title: 'Une prise a été oubliée',
+          message: 'Ne doublez jamais la dose suivante sans l\'avis d\'un médecin ou d\'un pharmacien.',
+        ),
+      ],
+      if (others.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        TileGroup(
+          children: [
+            for (final intake in others)
+              IntakeTile(intake: intake, onTap: () => _openIntake(intake)),
+          ],
+        ),
+      ],
+    ];
   }
 }

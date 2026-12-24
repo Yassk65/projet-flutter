@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/profile/domain/patient_profile.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
 
@@ -75,9 +76,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         otherConditionLabel: _otherConditionController.text,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil mis à jour et chiffré.')),
-      );
+      showMessage(context, 'Profil mis à jour et chiffré.');
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -94,6 +93,15 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profil patient')),
+      bottomNavigationBar: BottomActionBar(
+        child: PrimaryButton(
+          label: 'Enregistrer',
+          busyLabel: 'Enregistrement…',
+          icon: Icons.check,
+          busy: _saving,
+          onPressed: _save,
+        ),
+      ),
       body: profileAsync.when(
         loading: () => const AppLoadingView(),
         error: (_, _) => AppErrorView(
@@ -102,8 +110,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         ),
         data: (profile) {
           if (profile != null) _hydrate(profile);
-          return ListView(
-            padding: const EdgeInsets.all(20),
+          return PageList(
             children: [
               TextField(
                 controller: _nameController,
@@ -178,20 +185,8 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 14),
-                Text(
-                  _error!,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                Notice.error(_error!),
               ],
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Enregistrer'),
-              ),
             ],
           );
         },

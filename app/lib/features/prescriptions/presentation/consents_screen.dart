@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/prescriptions/domain/prescription_entities.dart';
 import 'package:sante_faso/features/prescriptions/presentation/prescription_providers.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
@@ -47,17 +48,12 @@ class ConsentsScreen extends ConsumerWidget {
         sendsImageAbroad: health.sendsImageAbroad,
       );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Consentement enregistré.')),
-      );
+      showMessage(context, 'Consentement enregistré.');
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Serveur injoignable : impossible de vérifier le fournisseur IA actif pour enregistrer le consentement.',
-          ),
-        ),
+      showMessage(
+        context,
+        'Serveur injoignable : impossible de vérifier le fournisseur IA actif pour enregistrer le consentement.',
       );
     }
   }
@@ -68,9 +64,7 @@ class ConsentsScreen extends ConsumerWidget {
     final repo = await ref.read(prescriptionRepositoryProvider.future);
     await repo.revokePrescriptionConsent(profileId: profile.id);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Consentement révoqué.')),
-    );
+    showMessage(context, 'Accord retiré : aucune photo ne sera envoyée.');
   }
 
   @override
@@ -89,17 +83,13 @@ class ConsentsScreen extends ConsumerWidget {
         ),
         data: (items) {
           final hasActive = items.any((c) => c.isActive);
-          return ListView(
-            padding: const EdgeInsets.all(16),
+          return PageList(
             children: [
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(14),
-                  child: Text(
+              const Notice(
+                tone: Tone.info,
+                message:
                     'Aucune photo d\'ordonnance n\'est jamais envoyée au serveur '
                     'sans votre consentement explicite actif pour le fournisseur IA en cours.',
-                  ),
-                ),
               ),
               const SizedBox(height: 14),
               if (hasActive)
@@ -107,7 +97,7 @@ class ConsentsScreen extends ConsumerWidget {
                   onPressed: () => _revoke(context, ref),
                   icon: Icon(Icons.cancel_outlined, color: scheme.error),
                   label: Text(
-                    'Révoquer le consentement actif',
+                    'Retirer mon accord',
                     style: TextStyle(color: scheme.error),
                   ),
                 )
@@ -115,15 +105,14 @@ class ConsentsScreen extends ConsumerWidget {
                 FilledButton.icon(
                   onPressed: () => _grantWithServerInfo(context, ref),
                   icon: const Icon(Icons.verified_user_outlined),
-                  label: const Text('Examiner et accorder le consentement'),
+                  label: const Text('Lire et donner mon accord'),
                 ),
               const SizedBox(height: 18),
               if (items.isEmpty)
                 const AppEmptyView(
                   icon: Icons.privacy_tip_outlined,
                   title: 'Aucun consentement enregistré',
-                  subtitle:
-                      'Vous serez invité à donner votre accord avant tout envoi d\'ordonnance.',
+                  subtitle: 'Vous serez invité à donner votre accord avant tout envoi d\'ordonnance.',
                 )
               else
                 for (final c in items) ...[
@@ -133,27 +122,22 @@ class ConsentsScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Fournisseur : ${c.aiProviderName}',
-                                  style: Theme.of(context).textTheme.titleMedium,
-                                ),
-                              ),
-                              Chip(
-                                label: Text(c.isActive ? 'Actif' : 'Révoqué'),
-                                backgroundColor: c.isActive
-                                    ? scheme.primaryContainer
-                                    : scheme.surfaceContainerHighest,
-                              ),
-                            ],
+                          StatusBadge(
+                            tone: c.isActive ? Tone.success : Tone.neutral,
+                            icon: c.isActive ? Icons.check_circle : Icons.block,
+                            label: c.isActive ? 'Accordé' : 'Retiré',
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Service d\'analyse : ${_providerLabel(c.aiProviderName)}',
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
                           const SizedBox(height: 6),
-                          Text('Version ${c.consentVersion} • Accordé le ${fmt.format(c.grantedAt)}'),
+                          Text(
+                            'Version ${c.consentVersion} • Accordé le ${fmt.format(c.grantedAt)}',
+                          ),
                           if (c.revokedAt != null)
-                            Text('Révoqué le ${fmt.format(c.revokedAt!)}'),
+                            Text('Retiré le ${fmt.format(c.revokedAt!)}'),
                           const SizedBox(height: 8),
                           Text(
                             c.consentTextSnapshot,
@@ -173,3 +157,10 @@ class ConsentsScreen extends ConsumerWidget {
     );
   }
 }
+
+/// Nom lisible du fournisseur renvoyé par le serveur (`AI_PROVIDER`).
+String _providerLabel(String code) => switch (code) {
+  'fake' => 'démonstration locale',
+  'gemini' => 'Google Gemini',
+  _ => code,
+};

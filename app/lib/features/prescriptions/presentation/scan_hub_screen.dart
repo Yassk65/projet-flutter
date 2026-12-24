@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/errors/app_failure.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/prescriptions/domain/prescription_entities.dart';
 import 'package:sante_faso/features/prescriptions/presentation/prescription_providers.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
@@ -27,6 +28,9 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
   bool _permissionDenied = false;
   bool _offlineDetected = false;
   String? _statusMessage;
+
+  /// Étape en cours, affichée pendant l'attente.
+  String _busyLabel = '';
 
   Future<Uint8List> _compressImage(String path) async {
     try {
@@ -52,6 +56,7 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
 
     setState(() {
       _busy = true;
+      _busyLabel = 'Enregistrement chiffré de la photo…';
       _permissionDenied = false;
       _statusMessage = null;
     });
@@ -113,6 +118,7 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
 
     setState(() {
       _busy = true;
+      _busyLabel = 'Connexion au serveur…';
       _offlineDetected = false;
       _statusMessage = null;
     });
@@ -123,8 +129,7 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
         if (!mounted) return;
         setState(() {
           _busy = false;
-          _statusMessage =
-              'Photo sauvegardée chiffrée sur votre téléphone. Connectez-vous pour lancer l\'analyse IA.';
+          _statusMessage = 'Photo sauvegardée chiffrée sur votre téléphone. Connectez-vous pour lancer l\'analyse IA.';
         });
         return;
       }
@@ -147,8 +152,7 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
           if (mounted) {
             setState(() {
               _busy = false;
-              _statusMessage =
-                  'Envoi annulé. Votre photo reste chiffrée en attente sur ce téléphone.';
+              _statusMessage = 'Envoi annulé. Votre photo reste chiffrée en attente sur ce téléphone.';
             });
           }
           return;
@@ -161,6 +165,11 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
         );
       }
 
+      if (!mounted) return;
+      setState(
+        () => _busyLabel =
+            'Lecture de l\'ordonnance… Cela peut prendre jusqu\'à 30 secondes.',
+      );
       await repo.analyzeSavedPrescription(
         profileId: profile.id,
         prescriptionId: prescriptionId,
@@ -187,8 +196,7 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _statusMessage =
-            'Analyse impossible pour l\'instant. Votre photo reste chiffrée en attente.';
+        _statusMessage = 'Analyse impossible pour l\'instant. Votre photo reste chiffrée en attente.';
       });
     }
   }
@@ -205,7 +213,7 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('Consentement avant envoi'),
+        title: const Text('Autoriser l\'envoi de la photo ?'),
         content: SingleChildScrollView(child: Text(text)),
         actions: [
           TextButton(
@@ -223,6 +231,15 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
   }
 
   Future<void> _deleteScan(PrescriptionEntity p) async {
+    final confirmed = await confirmDestructive(
+      context,
+      title: 'Supprimer cette ordonnance ?',
+      message:
+          'La photo sera effacée de ce téléphone. '
+          'Les médicaments déjà validés sont conservés.',
+      confirmLabel: 'Supprimer',
+    );
+    if (!confirmed) return;
     final repo = await ref.read(prescriptionRepositoryProvider.future);
     await repo.deletePrescription(p.id);
   }
@@ -231,8 +248,7 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
   Widget build(BuildContext context) {
     final scansAsync = ref.watch(prescriptionsListProvider);
     final accountId = ref.watch(signedInIdentifierProvider).value;
-    final fmt = DateFormat('dd/MM/yyyy HH:mm', 'fr_FR');
-    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -248,210 +264,192 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
       body: _permissionDenied
           ? AppPermissionDeniedView(
               title: 'Accès appareil photo / galerie refusé',
-              explanation:
-                  'Autorisez l\'accès à la caméra ou à la galerie pour photographier votre ordonnance.',
+              explanation: 'Autorisez l\'accès à la caméra ou à la galerie pour photographier votre ordonnance.',
               onOpenSettings: () =>
                   ref.read(deviceChannelProvider).openAppSettings(),
               onRequestAgain: () => setState(() => _permissionDenied = false),
               requestLabel: 'Retour',
             )
-          : ListView(
-              padding: const EdgeInsets.all(16),
+          : PageList(
               children: [
-                if (_offlineDetected) ...[
-                  const AppOfflineBanner(
-                    message:
-                        'Serveur injoignable : vos photos sont chiffrées localement et pourront être envoyées plus tard.',
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                const MedicalDisclaimerBanner(
-                  compact: true,
-                  message:
-                      'Les explications IA sont affichées comme « non vérifiées ». '
-                      'Vous relirez toujours la photo avant de valider vos rappels.',
+                Text(
+                  'Posez l\'ordonnance à plat, à la lumière, et cadrez toute la page.',
+                  style: text.bodyLarge,
                 ),
                 const SizedBox(height: 14),
-                if (accountId == null)
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.login),
-                      title: const Text('Compte requis uniquement pour l\'analyse IA'),
-                      subtitle: const Text(
-                        'Vous pouvez déjà photographier hors ligne ; connectez-vous pour analyser.',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/account'),
+                if (_busy)
+                  Semantics(
+                    liveRegion: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_busyLabel, style: text.titleSmall),
+                        const SizedBox(height: 10),
+                        const LinearProgressIndicator(minHeight: 8),
+                      ],
                     ),
+                  )
+                else ...[
+                  PrimaryButton(
+                    label: 'Prendre une photo',
+                    icon: Icons.camera_alt_outlined,
+                    onPressed: () => _captureAndSave(ImageSource.camera),
                   ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: _busy
-                            ? null
-                            : () => _captureAndSave(ImageSource.camera),
-                        icon: const Icon(Icons.camera_alt_outlined),
-                        label: const Text('Photo'),
-                      ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _captureAndSave(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: const Text('Choisir dans la galerie'),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _busy
-                            ? null
-                            : () => _captureAndSave(ImageSource.gallery),
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Galerie'),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_busy) ...[
-                  const SizedBox(height: 16),
-                  const LinearProgressIndicator(),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Chiffrement ou analyse en cours…',
-                    textAlign: TextAlign.center,
                   ),
                 ],
                 if (_statusMessage != null) ...[
-                  const SizedBox(height: 12),
-                  Card(
-                    color: scheme.secondaryContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(
-                        _statusMessage!,
-                        style: TextStyle(
-                          color: scheme.onSecondaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+                  const SizedBox(height: 14),
+                  Notice(
+                    tone: Tone.attention,
+                    icon: _offlineDetected
+                        ? Icons.cloud_off
+                        : Icons.info_outline,
+                    message: _statusMessage!,
+                    announce: true,
                   ),
                 ],
-                const SizedBox(height: 20),
-                Text(
-                  'Mes ordonnances enregistrées',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 10),
-                scansAsync.when(
-                  loading: () => const AppLoadingView(),
-                  error: (_, _) => AppErrorView(
-                    message: 'Impossible de charger les ordonnances locales.',
-                    onRetry: () => ref.invalidate(prescriptionsListProvider),
+                const SizedBox(height: 14),
+                if (accountId == null)
+                  Notice(
+                    tone: Tone.info,
+                    message: 'La photo marche sans internet. Un compte est nécessaire seulement pour la faire lire par le serveur.',
+                    actions: [
+                      OutlinedButton(
+                        onPressed: () => context.push('/account'),
+                        child: const Text('Se connecter'),
+                      ),
+                    ],
                   ),
-                  data: (scans) {
-                    if (scans.isEmpty) {
-                      return const AppEmptyView(
-                        icon: Icons.document_scanner_outlined,
-                        title: 'Aucune ordonnance scannée',
-                        subtitle:
-                            'Prenez une photo nette de votre ordonnance. Hors ligne, elle est conservée chiffrée sur le téléphone.',
-                      );
-                    }
-                    return Column(
-                      children: [
-                        for (final p in scans) ...[
-                          Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: Wrap(
-                                      alignment: WrapAlignment.spaceBetween,
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
-                                      children: [
-                                        Text(
-                                          fmt.format(p.createdAt),
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.titleMedium,
-                                        ),
-                                        Chip(label: Text(p.status.labelFr)),
-                                      ],
-                                    ),
-                                  ),
-                                  if (p.aiProviderLabel != null) ...[
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Source IA (non vérifiée) : ${p.aiProviderLabel}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                            color: scheme.onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
-                                  if (p.errorMessage != null) ...[
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      p.errorMessage!,
-                                      style: TextStyle(color: scheme.error),
-                                    ),
-                                  ],
-                                  const SizedBox(height: 10),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: [
-                                      if (p.status ==
-                                              PrescriptionStatus.pendingOffline ||
-                                          p.status == PrescriptionStatus.failed)
-                                        FilledButton.tonalIcon(
-                                          onPressed: _busy
-                                              ? null
-                                              : () => _triggerAnalysis(p.id),
-                                          icon: const Icon(Icons.send_outlined),
-                                          label: const Text('Analyser'),
-                                        ),
-                                      if (p.items.isNotEmpty)
-                                        FilledButton.icon(
-                                          onPressed: () => context.push(
-                                            '/scan/review/${p.id}',
-                                          ),
-                                          icon: const Icon(Icons.fact_check),
-                                          label: Text(
-                                            p.status ==
-                                                    PrescriptionStatus.validated
-                                                ? 'Consulter'
-                                                : 'Relire et valider (${p.items.length})',
-                                          ),
-                                        ),
-                                      TextButton.icon(
-                                        onPressed: () => _deleteScan(p),
-                                        icon: Icon(
-                                          Icons.delete_outline,
-                                          color: scheme.error,
-                                        ),
-                                        label: Text(
-                                          'Supprimer',
-                                          style: TextStyle(color: scheme.error),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
+                const SectionTitle('Mes ordonnances'),
+                ...scansAsync.when(
+                  loading: () => const [AppLoadingView()],
+                  error: (_, _) => [
+                    AppErrorView(
+                      message: 'Impossible de charger les ordonnances.',
+                      onRetry: () => ref.invalidate(prescriptionsListProvider),
+                    ),
+                  ],
+                  data: (scans) => scans.isEmpty
+                      ? const [
+                          AppEmptyView(
+                            icon: Icons.document_scanner_outlined,
+                            title: 'Aucune ordonnance scannée',
+                            subtitle: 'Vos photos resteront chiffrées sur ce téléphone.',
                           ),
-                          const SizedBox(height: 10),
+                        ]
+                      : [
+                          for (final p in scans) ...[
+                            _ScanCard(
+                              scan: p,
+                              onAnalyze: _busy
+                                  ? null
+                                  : () => _triggerAnalysis(p.id),
+                              onReview: () =>
+                                  context.push('/scan/review/${p.id}'),
+                              onDelete: _busy ? null : () => _deleteScan(p),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                         ],
-                      ],
-                    );
-                  },
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _ScanCard extends StatelessWidget {
+  const _ScanCard({
+    required this.scan,
+    required this.onAnalyze,
+    required this.onReview,
+    required this.onDelete,
+  });
+
+  final PrescriptionEntity scan;
+  final VoidCallback? onAnalyze;
+  final VoidCallback onReview;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final (tone, icon) = switch (scan.status) {
+      PrescriptionStatus.pendingOffline => (Tone.neutral, Icons.cloud_off),
+      PrescriptionStatus.analyzing => (Tone.info, Icons.sync),
+      PrescriptionStatus.extractedPendingReview => (
+        Tone.attention,
+        Icons.fact_check_outlined,
+      ),
+      PrescriptionStatus.validated => (Tone.success, Icons.check_circle),
+      PrescriptionStatus.failed => (Tone.danger, Icons.error_outline),
+    };
+    final canAnalyze =
+        scan.status == PrescriptionStatus.pendingOffline ||
+        scan.status == PrescriptionStatus.failed;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              DateFormat('d MMMM yyyy à HH:mm', 'fr_FR').format(scan.createdAt),
+              style: text.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            StatusBadge(tone: tone, icon: icon, label: scan.status.labelFr),
+            if (scan.errorMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(scan.errorMessage!, style: text.bodyMedium),
+            ],
+            if (scan.aiProviderLabel != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Lu par : ${scan.aiProviderLabel} (à vérifier)',
+                style: text.bodyMedium,
+              ),
+            ],
+            const SizedBox(height: 12),
+            if (scan.items.isNotEmpty)
+              SizedBox(
+                width: double.infinity,
+                child: scan.status == PrescriptionStatus.validated
+                    ? OutlinedButton(
+                        onPressed: onReview,
+                        child: const Text('Consulter'),
+                      )
+                    : FilledButton(
+                        onPressed: onReview,
+                        child: Text('Relire et valider (${scan.items.length})'),
+                      ),
+              )
+            else if (canAnalyze)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: onAnalyze,
+                  icon: const Icon(Icons.send_outlined),
+                  label: const Text('Faire lire la photo'),
+                ),
+              ),
+            TextButton.icon(
+              onPressed: onDelete,
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Supprimer'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

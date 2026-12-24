@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
 import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
@@ -29,15 +30,22 @@ class MedicationsScreen extends ConsumerWidget {
         .read(notificationServiceProvider)
         .sendTestNotification();
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? 'Notification test envoyée (sans nom de médicament sur l\'écran verrouillé).'
-              : 'Impossible d\'envoyer la notification : vérifiez les autorisations.',
-        ),
-      ),
+    showMessage(
+      context,
+      ok
+          ? 'Rappel de test envoyé. Le nom du médicament reste masqué sur l\'écran verrouillé.'
+          : 'Envoi impossible : autorisez les notifications dans les paramètres.',
     );
+  }
+
+  Future<void> _setActive(
+    WidgetRef ref,
+    MedicationEntity med, {
+    required bool isActive,
+  }) async {
+    final repo = await ref.read(medicationRepositoryProvider.future);
+    await repo.setMedicationActive(medicationId: med.id, isActive: isActive);
+    await _syncReminders(ref);
   }
 
   Future<void> _toggleActive(
@@ -45,18 +53,14 @@ class MedicationsScreen extends ConsumerWidget {
     WidgetRef ref,
     MedicationEntity med,
   ) async {
-    final repo = await ref.read(medicationRepositoryProvider.future);
-    await repo.setMedicationActive(medicationId: med.id, isActive: !med.isActive);
-    await _syncReminders(ref);
+    await _setActive(ref, med, isActive: !med.isActive);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          med.isActive
-              ? 'Traitement mis en pause (rappels suspendus).'
-              : 'Traitement réactivé (rappels reprogrammés).',
-        ),
-      ),
+    showMessage(
+      context,
+      med.isActive
+          ? '${med.name} : rappels en pause.'
+          : '${med.name} : rappels repris.',
+      onUndo: () => _setActive(ref, med, isActive: med.isActive),
     );
   }
 
@@ -65,39 +69,65 @@ class MedicationsScreen extends ConsumerWidget {
     WidgetRef ref,
     MedicationEntity med,
   ) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Supprimer ce médicament ?'),
-        content: Text(
-          '« ${med.name} » et son historique de prises seront définitivement supprimés de cet appareil.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDestructive(
+      context,
+      title: 'Supprimer ce médicament ?',
+      message:
+          '« ${med.name} » et son historique de prises seront effacés définitivement. '
+          'Pour arrêter seulement les rappels, choisissez « Mettre en pause ».',
+      confirmLabel: 'Supprimer',
     );
-    if (confirm != true) return;
+    if (!confirmed) return;
     final repo = await ref.read(medicationRepositoryProvider.future);
     await repo.deleteMedication(med.id);
     await _syncReminders(ref);
   }
 
+  Future<void> _showMore(
+    BuildContext context,
+    WidgetRef ref,
+    MedicationEntity med,
+  ) async {
+    final error = Theme.of(context).colorScheme.error;
+    final action = await showAppSheet<VoidCallback>(
+      context,
+      title: med.name,
+      children: (ctx) => [
+        ListTile(
+          leading: const Icon(Icons.history),
+          title: const Text('Voir l\'historique'),
+          onTap: () => Navigator.of(ctx).pop(
+            () => context.push('/medications/history?medicationId=${med.id}'),
+          ),
+        ),
+        ListTile(
+          leading: Icon(
+            med.isActive
+                ? Icons.pause_circle_outline
+                : Icons.play_circle_outline,
+          ),
+          title: Text(
+            med.isActive ? 'Mettre en pause' : 'Reprendre les rappels',
+          ),
+          onTap: () =>
+              Navigator.of(ctx).pop(() => _toggleActive(context, ref, med)),
+        ),
+        const Divider(),
+        ListTile(
+          leading: Icon(Icons.delete_outline, color: error),
+          title: Text('Supprimer', style: TextStyle(color: error)),
+          onTap: () =>
+              Navigator.of(ctx).pop(() => _confirmDelete(context, ref, med)),
+        ),
+      ],
+    );
+    if (context.mounted) action?.call();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final medsAsync = ref.watch(medicationsListProvider);
-    final scheme = Theme.of(context).colorScheme;
+    final hasMeds = medsAsync.value?.isNotEmpty ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -108,191 +138,156 @@ class MedicationsScreen extends ConsumerWidget {
             onPressed: () => context.push('/medications/history'),
             icon: const Icon(Icons.history),
           ),
+          const SizedBox(width: 4),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'fab_medications',
-        onPressed: () => context.push('/medications/new'),
-        icon: const Icon(Icons.add),
-        label: const Text('Ajouter'),
-      ),
-      body: Column(
+      // Liste vide : le bouton est déjà au centre de l'écran.
+      floatingActionButton: hasMeds
+          ? FloatingActionButton.extended(
+              heroTag: 'fab_medications',
+              onPressed: () => context.push('/medications/new'),
+              icon: const Icon(Icons.add),
+              label: const Text('Ajouter un médicament'),
+            )
+          : null,
+      body: PageList(
+        bottomPadding: hasMeds ? 104 : 24,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => context.push('/battery-guide'),
-                  icon: const Icon(Icons.battery_saver_outlined),
-                  label: const Text('Aide batterie'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _sendTestNotification(context, ref),
-                  icon: const Icon(Icons.notifications_active_outlined),
-                  label: const Text('Notification test'),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: medsAsync.when(
-              loading: () => const AppLoadingView(),
-              error: (_, _) => AppErrorView(
+          ...medsAsync.when(
+            loading: () => const [AppLoadingView()],
+            error: (_, _) => [
+              AppErrorView(
                 message: 'Impossible de charger vos médicaments.',
                 onRetry: () => ref.invalidate(medicationsListProvider),
               ),
-              data: (meds) {
-                if (meds.isEmpty) {
-                  return AppEmptyView(
-                    icon: Icons.medication_outlined,
-                    title: 'Aucun médicament enregistré',
-                    subtitle:
-                        'Ajoutez vos traitements pour recevoir des rappels hors ligne, modifiables à tout moment.',
-                    actionLabel: 'Ajouter un médicament',
-                    actionIcon: Icons.add,
-                    onAction: () => context.push('/medications/new'),
-                  );
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  itemCount: meds.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final med = meds[index];
-                    final startStr = DateFormat('dd/MM/yyyy').format(med.startDate);
-                    final endStr = med.endDate == null
-                        ? null
-                        : DateFormat('dd/MM/yyyy').format(med.endDate!);
-
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        med.name,
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.titleMedium,
-                                      ),
-                                      Text(
-                                        '${med.dosageText} • ${med.form.labelFr}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium
-                                            ?.copyWith(
-                                              color: scheme.onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Chip(
-                                  label: Text(
-                                    med.isActive ? 'Actif' : 'Arrêté',
-                                  ),
-                                  backgroundColor: med.isActive
-                                      ? scheme.primaryContainer
-                                      : scheme.surfaceContainerHighest,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: med.schedules
-                                  .map(
-                                    (s) => Chip(
-                                      avatar: const Icon(
-                                        Icons.access_time,
-                                        size: 16,
-                                      ),
-                                      label: Text(
-                                        '${s.formattedTime} (${s.recurrenceSummaryFr})',
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              endStr == null
-                                  ? 'Depuis le $startStr'
-                                  : 'Du $startStr au $endStr',
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(color: scheme.onSurfaceVariant),
-                            ),
-                            if (med.instructions != null) ...[
-                              const SizedBox(height: 6),
-                              Text(med.instructions!),
-                            ],
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                OutlinedButton.icon(
-                                  onPressed: () =>
-                                      context.push('/medications/edit/${med.id}'),
-                                  icon: const Icon(Icons.edit_outlined),
-                                  label: const Text('Modifier'),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () =>
-                                      _toggleActive(context, ref, med),
-                                  icon: Icon(
-                                    med.isActive
-                                        ? Icons.pause_circle_outline
-                                        : Icons.play_circle_outline,
-                                  ),
-                                  label: Text(
-                                    med.isActive ? 'Arrêter' : 'Reprendre',
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () => context.push(
-                                    '/medications/history?medicationId=${med.id}',
-                                  ),
-                                  icon: const Icon(Icons.history),
-                                  label: const Text('Historique'),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () =>
-                                      _confirmDelete(context, ref, med),
-                                  icon: Icon(
-                                    Icons.delete_outline,
-                                    color: scheme.error,
-                                  ),
-                                  label: Text(
-                                    'Supprimer',
-                                    style: TextStyle(color: scheme.error),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+            ],
+            data: (meds) => meds.isEmpty
+                ? [
+                    AppEmptyView(
+                      icon: Icons.medication_outlined,
+                      title: 'Aucun médicament enregistré',
+                      subtitle: 'Ajoutez vos traitements pour recevoir vos rappels, même sans internet.',
+                      actionLabel: 'Ajouter un médicament',
+                      onAction: () => context.push('/medications/new'),
+                    ),
+                  ]
+                : [
+                    for (final med in meds) ...[
+                      _MedicationCard(
+                        med: med,
+                        onEdit: () =>
+                            context.push('/medications/edit/${med.id}'),
+                        onMore: () => _showMore(context, ref, med),
                       ),
-                    );
-                  },
-                );
-              },
-            ),
+                      const SizedBox(height: 12),
+                    ],
+                  ],
+          ),
+          const SectionTitle('Vérifier mes rappels'),
+          TileGroup(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: const Text('Envoyer un rappel de test'),
+                onTap: () => _sendTestNotification(context, ref),
+              ),
+              ListTile(
+                leading: const Icon(Icons.battery_saver_outlined),
+                title: const Text('Mes rappels n\'arrivent pas'),
+                subtitle: const Text('Régler l\'économie de batterie'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/battery-guide'),
+              ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MedicationCard extends StatelessWidget {
+  const _MedicationCard({
+    required this.med,
+    required this.onEdit,
+    required this.onMore,
+  });
+
+  final MedicationEntity med;
+  final VoidCallback onEdit;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final fmt = DateFormat('d MMM yyyy', 'fr_FR');
+    final muted = text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
+    final period = med.endDate == null
+        ? 'Depuis le ${fmt.format(med.startDate)}'
+        : 'Du ${fmt.format(med.startDate)} au ${fmt.format(med.endDate!)}';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(med.name, style: text.titleLarge),
+            Text(
+              '${med.dosageText} · ${med.form.labelFr}',
+              style: text.bodyLarge,
+            ),
+            if (!med.isActive) ...[
+              const SizedBox(height: 8),
+              const StatusBadge(
+                tone: Tone.attention,
+                icon: Icons.pause_circle_outline,
+                label: 'Rappels en pause',
+              ),
+            ],
+            const SizedBox(height: 10),
+            for (final s in med.schedules)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Wrap(
+                  spacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      s.formattedTime,
+                      style: text.titleMedium?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(s.recurrenceSummaryFr, style: text.bodyMedium),
+                  ],
+                ),
+              ),
+            if (med.instructions != null) ...[
+              const SizedBox(height: 4),
+              Text(med.instructions!, style: text.bodyMedium),
+            ],
+            const SizedBox(height: 4),
+            Text(period, style: muted),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 4,
+              children: [
+                TextButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Modifier'),
+                ),
+                TextButton.icon(
+                  onPressed: onMore,
+                  icon: const Icon(Icons.more_horiz),
+                  label: const Text('Autres actions'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

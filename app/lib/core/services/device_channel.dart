@@ -40,7 +40,9 @@ class DeviceInfoSnapshot {
 }
 
 class DeviceChannel {
-  static const MethodChannel _channel = MethodChannel('bf.santefaso.app/device');
+  static const MethodChannel _channel = MethodChannel(
+    'bf.santefaso.app/device',
+  );
 
   Future<DeviceInfoSnapshot> getDeviceInfo() async {
     if (!Platform.isAndroid) {
@@ -69,6 +71,16 @@ class DeviceChannel {
         model: '',
         sdkInt: 0,
       );
+    }
+  }
+
+  /// Luminosité maximale tant que l'app est affichée, sinon réglage du téléphone.
+  Future<void> setMaxBrightness(bool enabled) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod<void>('setMaxBrightness', enabled);
+    } catch (e) {
+      SafeLogger.warn('device', 'set_max_brightness_failed');
     }
   }
 

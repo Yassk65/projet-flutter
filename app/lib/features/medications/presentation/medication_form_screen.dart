@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/errors/app_failure.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
 import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
@@ -51,6 +52,9 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
   bool _saving = false;
   String? _error;
 
+  /// Vrai après un premier essai : les champs vides s'affichent alors en erreur.
+  bool _submitted = false;
+
   @override
   void initState() {
     super.initState();
@@ -67,7 +71,9 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
 
   Future<void> _loadInitial() async {
     if (widget.medicationId == null) {
-      _schedules.add(_EditableSchedule(time: const TimeOfDay(hour: 8, minute: 0)));
+      _schedules.add(
+        _EditableSchedule(time: const TimeOfDay(hour: 8, minute: 0)),
+      );
       setState(() => _loading = false);
       return;
     }
@@ -159,9 +165,15 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
     if (profile == null) return;
 
     setState(() {
-      _saving = true;
+      _submitted = true;
       _error = null;
     });
+    if (_nameController.text.trim().isEmpty ||
+        _dosageController.text.trim().isEmpty) {
+      setState(() => _error = 'Complétez le nom et le dosage du médicament.');
+      return;
+    }
+    setState(() => _saving = true);
 
     try {
       final drafts = _schedules.map((s) {
@@ -169,7 +181,8 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
           id: s.id,
           timeOfDayMinutes: s.time.hour * 60 + s.time.minute,
           recurrenceType: s.recurrenceType,
-          weekdaysMask: s.recurrenceType == ScheduleRecurrenceType.specificWeekdays
+          weekdaysMask:
+              s.recurrenceType == ScheduleRecurrenceType.specificWeekdays
               ? MedicationScheduleEntity.buildWeekdaysMask(s.weekdays)
               : null,
           intervalDays: s.recurrenceType == ScheduleRecurrenceType.intervalDays
@@ -198,9 +211,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Médicament et rappels enregistrés.')),
-      );
+      showMessage(context, 'Médicament et rappels enregistrés.');
       Navigator.of(context).pop();
     } on ValidationFailure catch (e) {
       if (!mounted) return;
@@ -217,149 +228,139 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
     }
   }
 
+  void _addSchedule(int hour) => setState(
+    () => _schedules.add(
+      _EditableSchedule(time: TimeOfDay(hour: hour, minute: 0)),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.medicationId != null;
-    final fmtDate = DateFormat('dd/MM/yyyy');
+    final fmtDate = DateFormat('d MMM yyyy', 'fr_FR');
+    bool isMissing(TextEditingController c) =>
+        _submitted && c.text.trim().isEmpty;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(isEdit ? 'Modifier le médicament' : 'Nouveau médicament'),
       ),
+      bottomNavigationBar: _loading
+          ? null
+          : BottomActionBar(
+              child: PrimaryButton(
+                label: 'Enregistrer les rappels',
+                busyLabel: 'Enregistrement…',
+                icon: Icons.check,
+                busy: _saving,
+                onPressed: _save,
+              ),
+            ),
       body: _loading
           ? const AppLoadingView()
-          : ListView(
-              padding: const EdgeInsets.all(20),
+          : PageList(
               children: [
-                const MedicalDisclaimerBanner(
-                  compact: true,
-                  message:
-                      'Vous pouvez ajuster librement vos horaires (jeûne, travail, voyage). '
-                      'Ne modifiez jamais votre posologie sans avis médical ou pharmaceutique.',
-                ),
-                const SizedBox(height: 16),
+                if (_error != null) ...[
+                  Notice.error(_error!),
+                  const SizedBox(height: 16),
+                ],
                 TextField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
                     labelText: 'Nom du médicament *',
-                    hintText: 'Ex. Metformine, Amlodipine, Acide folique',
-                    prefixIcon: Icon(Icons.medication_outlined),
+                    helperText: 'Comme sur la boîte. Exemple : Metformine',
+                    errorText: isMissing(_nameController)
+                        ? 'Recopiez le nom écrit sur la boîte.'
+                        : null,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _dosageController,
-                  decoration: const InputDecoration(
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
                     labelText: 'Dosage *',
-                    hintText: 'Ex. 500 mg, 5 mg, 10 mL',
-                    prefixIcon: Icon(Icons.scale_outlined),
+                    helperText: 'Exemple : 500 mg, 10 mL',
+                    errorText: isMissing(_dosageController)
+                        ? 'Recopiez le dosage écrit sur la boîte.'
+                        : null,
                   ),
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<MedicationForm>(
-                  initialValue: _form,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Forme',
-                    prefixIcon: Icon(Icons.category_outlined),
-                  ),
-                  items: MedicationForm.values
-                      .map(
-                        (f) => DropdownMenuItem(
-                          value: f,
-                          child: Text(f.labelFr),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setState(() => _form = v);
-                  },
+                const SectionTitle('Forme'),
+                MedicationFormChips(
+                  value: _form,
+                  onChanged: (f) => setState(() => _form = f),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _instructionsController,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Consignes du médecin / pharmacien (facultatif)',
-                    hintText: 'Ex. Au milieu du repas',
-                    prefixIcon: Icon(Icons.notes_outlined),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickDate(isStart: true),
-                        icon: const Icon(Icons.calendar_today),
-                        label: Text('Début : ${fmtDate.format(_startDate)}'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickDate(isStart: false),
-                        icon: const Icon(Icons.event),
-                        label: Text(
-                          _endDate == null
-                              ? 'Fin : aucune'
-                              : 'Fin : ${fmtDate.format(_endDate!)}',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_endDate != null)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => setState(() => _endDate = null),
-                      child: const Text('Retirer la date de fin'),
-                    ),
-                  ),
-                const SizedBox(height: 18),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      'Horaires de prise',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    TextButton.icon(
-                      onPressed: () => setState(() {
-                        _schedules.add(
-                          _EditableSchedule(
-                            time: const TimeOfDay(hour: 20, minute: 0),
-                          ),
-                        );
-                      }),
-                      icon: const Icon(Icons.add_alarm),
-                      label: const Text('Ajouter un horaire'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
+                const SectionTitle('Horaires de prise'),
                 for (var idx = 0; idx < _schedules.length; idx++) ...[
                   _buildScheduleCard(idx, _schedules[idx]),
                   const SizedBox(height: 12),
                 ],
-                if (_error != null) ...[
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                      fontWeight: FontWeight.w700,
+                Text(
+                  'Ajouter un horaire',
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final (label, hour) in const [
+                      ('Matin', 8),
+                      ('Midi', 12),
+                      ('Soir', 20),
+                    ])
+                      ActionChip(
+                        avatar: const Icon(Icons.add),
+                        label: Text('$label, $hour h'),
+                        onPressed: () => _addSchedule(hour),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const MedicalDisclaimerBanner(
+                  message:
+                      'Vous pouvez adapter les heures (jeûne, travail, voyage). '
+                      'Ne changez jamais la dose sans avis médical.',
+                ),
+                const SectionTitle('Durée et consignes'),
+                TileGroup(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.calendar_today),
+                      title: const Text('Début'),
+                      subtitle: Text(fmtDate.format(_startDate)),
+                      trailing: const Icon(Icons.edit_outlined),
+                      onTap: () => _pickDate(isStart: true),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                FilledButton.icon(
-                  onPressed: _saving ? null : _save,
-                  icon: const Icon(Icons.save_outlined),
-                  label: Text(
-                    _saving ? 'Enregistrement…' : 'Enregistrer les rappels',
+                    ListTile(
+                      leading: const Icon(Icons.event),
+                      title: const Text('Fin'),
+                      subtitle: Text(
+                        _endDate == null
+                            ? 'Traitement sans date de fin'
+                            : fmtDate.format(_endDate!),
+                      ),
+                      trailing: _endDate == null
+                          ? const Icon(Icons.edit_outlined)
+                          : IconButton(
+                              tooltip: 'Retirer la date de fin',
+                              onPressed: () => setState(() => _endDate = null),
+                              icon: const Icon(Icons.close),
+                            ),
+                      onTap: () => _pickDate(isStart: false),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _instructionsController,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Consignes (facultatif)',
+                    helperText: 'Exemple : au milieu du repas',
                   ),
                 ),
               ],
@@ -368,11 +369,13 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
   }
 
   Widget _buildScheduleCard(int index, _EditableSchedule s) {
-    const weekdayLabels = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    const weekdayLabels = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    final text = Theme.of(context).textTheme;
     final timeStr =
         '${s.time.hour.toString().padLeft(2, '0')}:${s.time.minute.toString().padLeft(2, '0')}';
 
     return Card(
+      key: ObjectKey(s),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -380,79 +383,78 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
           children: [
             Row(
               children: [
-                FilledButton.tonalIcon(
-                  onPressed: () => _pickTime(s),
-                  icon: const Icon(Icons.access_time),
-                  label: Text(timeStr),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: TextFormField(
-                    initialValue: s.doseQuantity,
-                    decoration: const InputDecoration(
-                      labelText: 'Quantité',
-                      isDense: true,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      textStyle: text.headlineSmall,
                     ),
-                    onChanged: (v) => s.doseQuantity = v,
+                    onPressed: () => _pickTime(s),
+                    icon: const Icon(Icons.access_time),
+                    label: Text(timeStr),
                   ),
                 ),
                 if (_schedules.length > 1)
                   IconButton(
-                    tooltip: 'Supprimer cet horaire',
+                    tooltip: 'Supprimer l\'horaire de $timeStr',
                     onPressed: () => setState(() => _schedules.removeAt(index)),
                     icon: const Icon(Icons.delete_outline),
                   ),
               ],
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<ScheduleRecurrenceType>(
-              initialValue: s.recurrenceType,
-              isExpanded: true,
+            TextFormField(
+              initialValue: s.doseQuantity,
               decoration: const InputDecoration(
-                labelText: 'Fréquence',
-                isDense: true,
+                labelText: 'Quantité par prise',
+                helperText: 'Exemple : 1, 1/2, 2 cuillères',
               ),
-              items: ScheduleRecurrenceType.values
-                  .map(
-                    (r) => DropdownMenuItem(value: r, child: Text(r.labelFr)),
-                  )
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) setState(() => s.recurrenceType = v);
-              },
+              onChanged: (v) => s.doseQuantity = v,
             ),
-            if (s.recurrenceType == ScheduleRecurrenceType.specificWeekdays) ...[
-              const SizedBox(height: 10),
+            const SizedBox(height: 12),
+            Text('Quels jours ?', style: text.titleSmall),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final r in ScheduleRecurrenceType.values)
+                  ChoiceChip(
+                    selected: s.recurrenceType == r,
+                    label: Text(r.labelFr),
+                    onSelected: (_) => setState(() => s.recurrenceType = r),
+                  ),
+              ],
+            ),
+            if (s.recurrenceType ==
+                ScheduleRecurrenceType.specificWeekdays) ...[
+              const Divider(height: 24),
               Wrap(
                 spacing: 6,
-                runSpacing: 6,
+                runSpacing: 4,
                 children: List.generate(7, (i) {
                   final isoDay = i + 1;
                   return FilterChip(
                     selected: s.weekdays.contains(isoDay),
                     label: Text(weekdayLabels[i]),
-                    onSelected: (selected) {
-                      setState(() {
-                        if (selected) {
-                          s.weekdays.add(isoDay);
-                        } else {
-                          s.weekdays.remove(isoDay);
-                        }
-                      });
-                    },
+                    onSelected: (selected) => setState(() {
+                      if (selected) {
+                        s.weekdays.add(isoDay);
+                      } else {
+                        s.weekdays.remove(isoDay);
+                      }
+                    }),
                   );
                 }),
               ),
             ],
             if (s.recurrenceType == ScheduleRecurrenceType.intervalDays) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               TextFormField(
                 initialValue: s.intervalDays.toString(),
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(
                   labelText: 'Tous les combien de jours ?',
-                  isDense: true,
                 ),
                 onChanged: (v) {
                   final parsed = int.tryParse(v);
@@ -467,4 +469,30 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
       ),
     );
   }
+}
+
+/// Forme du médicament, tous les choix visibles d'un coup d'œil.
+class MedicationFormChips extends StatelessWidget {
+  const MedicationFormChips({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final MedicationForm? value;
+  final ValueChanged<MedicationForm> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 4,
+    children: [
+      for (final f in MedicationForm.values)
+        ChoiceChip(
+          selected: value == f,
+          label: Text(f.labelFr),
+          onSelected: (_) => onChanged(f),
+        ),
+    ],
+  );
 }

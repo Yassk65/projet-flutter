@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sante_faso/core/config/app_config.dart';
 import 'package:sante_faso/core/errors/app_failure.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/prescriptions/presentation/prescription_providers.dart';
 
 class AccountScreen extends ConsumerStatefulWidget {
@@ -17,6 +17,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   final _passwordController = TextEditingController();
   bool _isRegisterMode = false;
   bool _busy = false;
+  bool _hidePassword = true;
   String? _error;
 
   @override
@@ -31,8 +32,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final pwd = _passwordController.text;
     if (id.length < 4 || pwd.length < 8) {
       setState(
-        () => _error =
-            'Identifiant (≥ 4 caractères) et mot de passe (≥ 8 caractères) requis.',
+        () => _error = 'Identifiant (≥ 4 caractères) et mot de passe (≥ 8 caractères) requis.',
       );
       return;
     }
@@ -52,12 +52,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       ref.invalidate(signedInIdentifierProvider);
       ref.invalidate(backendHealthProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isRegisterMode ? 'Compte créé et connecté.' : 'Connexion réussie.',
-          ),
-        ),
+      showMessage(
+        context,
+        _isRegisterMode ? 'Compte créé et connecté.' : 'Connexion réussie.',
       );
       setState(() => _busy = false);
     } on AppFailure catch (e) {
@@ -70,7 +67,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Impossible de joindre le serveur backend.';
+        _error = 'Impossible de joindre le serveur. Vérifiez votre connexion.';
       });
     }
   }
@@ -81,9 +78,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     ref.invalidate(signedInIdentifierProvider);
     if (!mounted) return;
     setState(() => _busy = false);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Déconnecté.')));
+    showMessage(context, 'Déconnecté.');
   }
 
   Future<void> _deleteServerAccountOnly() async {
@@ -121,9 +116,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       ref.invalidate(signedInIdentifierProvider);
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Compte supprimé côté serveur.')),
-      );
+      showMessage(context, 'Compte supprimé côté serveur.');
     } on AppFailure catch (e) {
       if (!mounted) return;
       setState(() {
@@ -147,36 +140,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           onRetry: () => ref.invalidate(signedInIdentifierProvider),
         ),
         data: (identifier) {
-          return ListView(
-            padding: const EdgeInsets.all(20),
+          return PageList(
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Compte facultatif',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'En V1, le compte sert uniquement au scan d\'ordonnance par IA, '
-                        'au suivi de votre consentement et à la suppression côté serveur. '
-                        'Vos rappels et votre carnet restent 100 % locaux et hors ligne.',
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Serveur configuré : ${AppConfig.validatedApiBaseUrl ?? 'Invalide (HTTPS requis en release)'}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              const Notice(
+                tone: Tone.info,
+                title: 'Compte facultatif',
+                message:
+                    'Il sert seulement à analyser une photo d\'ordonnance. '
+                    'Vos rappels et votre carnet restent sur ce téléphone.',
               ),
+              const SizedBox(height: 12),
+              const _ServiceStatus(),
               const SizedBox(height: 18),
               if (identifier != null && identifier.isNotEmpty) ...[
                 Card(
@@ -215,16 +189,23 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   ),
                 ),
               ] else ...[
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Connexion')),
-                    ButtonSegment(value: true, label: Text('Créer un compte')),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final (register, label) in const [
+                      (false, 'J\'ai un compte'),
+                      (true, 'Créer un compte'),
+                    ])
+                      ChoiceChip(
+                        selected: _isRegisterMode == register,
+                        label: Text(label),
+                        onSelected: (_) => setState(() {
+                          _isRegisterMode = register;
+                          _error = null;
+                        }),
+                      ),
                   ],
-                  selected: {_isRegisterMode},
-                  onSelectionChanged: (s) => setState(() {
-                    _isRegisterMode = s.first;
-                    _error = null;
-                  }),
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -238,38 +219,76 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Mot de passe (8 caractères min.)',
-                    prefixIcon: Icon(Icons.password_outlined),
+                  obscureText: _hidePassword,
+                  decoration: InputDecoration(
+                    labelText: 'Mot de passe',
+                    helperText: '8 caractères au minimum',
+                    suffixIcon: IconButton(
+                      tooltip: _hidePassword
+                          ? 'Afficher le mot de passe'
+                          : 'Masquer le mot de passe',
+                      onPressed: () =>
+                          setState(() => _hidePassword = !_hidePassword),
+                      icon: Icon(
+                        _hidePassword ? Icons.visibility : Icons.visibility_off,
+                      ),
+                    ),
                   ),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: scheme.error,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  Notice.error(_error!),
                 ],
                 const SizedBox(height: 18),
-                FilledButton.icon(
-                  onPressed: _busy ? null : _submit,
-                  icon: Icon(_isRegisterMode ? Icons.person_add : Icons.login),
-                  label: Text(
-                    _busy
-                        ? 'Connexion…'
-                        : (_isRegisterMode
-                              ? 'Créer mon compte'
-                              : 'Se connecter'),
-                  ),
+                PrimaryButton(
+                  label: _isRegisterMode ? 'Créer mon compte' : 'Se connecter',
+                  busyLabel: 'Connexion au serveur…',
+                  icon: _isRegisterMode ? Icons.person_add : Icons.login,
+                  busy: _busy,
+                  onPressed: _submit,
                 ),
               ],
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// État réel du serveur (`GET /health`), pour savoir si l'analyse est possible
+/// avant de saisir un mot de passe ou de prendre une photo.
+class _ServiceStatus extends ConsumerWidget {
+  const _ServiceStatus();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final health = ref.watch(backendHealthProvider);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: health.when(
+        skipLoadingOnRefresh: false,
+        loading: () => const StatusBadge(
+          tone: Tone.neutral,
+          icon: Icons.sync,
+          label: 'Vérification du serveur…',
+        ),
+        data: (info) => StatusBadge(
+          tone: Tone.success,
+          icon: Icons.cloud_done_outlined,
+          label: 'Serveur joignable. ${info.aiProviderLabel}',
+        ),
+        error: (_, _) => Notice(
+          tone: Tone.attention,
+          icon: Icons.cloud_off,
+          message: 'Serveur injoignable pour le moment. Vos rappels et votre carnet fonctionnent.',
+          actions: [
+            OutlinedButton(
+              onPressed: () => ref.invalidate(backendHealthProvider),
+              child: const Text('Vérifier à nouveau'),
+            ),
+          ],
+        ),
       ),
     );
   }

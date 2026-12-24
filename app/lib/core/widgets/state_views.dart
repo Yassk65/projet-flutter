@@ -1,53 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 
 /// Bandeau pédagogique obligatoire sur les écrans médicaux et explicatifs.
 class MedicalDisclaimerBanner extends StatelessWidget {
-  const MedicalDisclaimerBanner({
-    super.key,
-    required this.message,
-    this.compact = false,
-  });
+  const MedicalDisclaimerBanner({super.key, required this.message});
 
   final String message;
-  final bool compact;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      container: true,
-      label: 'Avertissement médical : $message',
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(compact ? 12 : 14),
-        decoration: BoxDecoration(
-          color: scheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: scheme.secondary, width: 1.2),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.health_and_safety_outlined,
-              color: scheme.onSecondaryContainer,
-              size: 24,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSecondaryContainer,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    label: 'Avertissement médical',
+    child: Notice(tone: Tone.attention, message: message),
+  );
 }
 
 /// État chargement standard accessible.
@@ -117,9 +81,8 @@ class AppEmptyView extends StatelessWidget {
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 20),
@@ -260,34 +223,12 @@ class AppPermissionDeniedView extends StatelessWidget {
 class AppOfflineBanner extends StatelessWidget {
   const AppOfflineBanner({
     super.key,
-    this.message =
-        'Mode hors ligne : vos rappels et votre carnet fonctionnent sans internet.',
+    this.message = 'Mode hors ligne : vos rappels et votre carnet fonctionnent sans internet.',
   });
 
   final String message;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      color: scheme.surfaceContainerHighest,
-      child: Row(
-        children: [
-          Icon(Icons.cloud_off, size: 20, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Notice(tone: Tone.neutral, icon: Icons.cloud_off, message: message);
 }

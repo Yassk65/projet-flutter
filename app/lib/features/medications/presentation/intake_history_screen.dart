@@ -2,7 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
-import 'package:sante_faso/features/medications/domain/medication_entities.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
+import 'package:sante_faso/features/medications/presentation/intake_widgets.dart';
 import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
 
 class IntakeHistoryScreen extends ConsumerWidget {
@@ -13,8 +14,8 @@ class IntakeHistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final historyAsync = ref.watch(intakeHistoryProvider(medicationId));
-    final fmt = DateFormat('dd/MM/yyyy HH:mm', 'fr_FR');
-    final scheme = Theme.of(context).colorScheme;
+    final day = DateFormat('EEEE d MMMM', 'fr_FR');
+    final text = Theme.of(context).textTheme;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Historique des prises')),
@@ -29,49 +30,63 @@ class IntakeHistoryScreen extends ConsumerWidget {
             return const AppEmptyView(
               icon: Icons.history,
               title: 'Aucun historique pour l\'instant',
-              subtitle:
-                  'Vos prises validées, reportées ou oubliées apparaîtront ici.',
+              subtitle: 'Vos prises validées, reportées ou oubliées apparaîtront ici.',
             );
           }
 
           return ListView.separated(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             itemCount: logs.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => const Divider(),
             itemBuilder: (context, index) {
               final log = logs[index];
-              final statusColor = switch (log.status) {
-                IntakeStatus.taken => scheme.primary,
-                IntakeStatus.missed => scheme.error,
-                IntakeStatus.snoozed => scheme.secondary,
-                _ => scheme.onSurfaceVariant,
-              };
-
-              return Card(
-                child: ListTile(
-                  leading: Icon(
-                    switch (log.status) {
-                      IntakeStatus.taken => Icons.check_circle,
-                      IntakeStatus.missed => Icons.warning_amber,
-                      IntakeStatus.snoozed => Icons.snooze,
-                      IntakeStatus.skipped => Icons.block,
-                      IntakeStatus.pending => Icons.schedule,
-                    },
-                    color: statusColor,
-                  ),
-                  title: Text('${log.medicationName} (${log.dosageText})'),
-                  subtitle: Text(
-                    'Prévu : ${fmt.format(log.scheduledAt)}'
-                    '${log.actionAt != null ? '\nRéponse : ${fmt.format(log.actionAt!)}' : ''}',
-                  ),
-                  trailing: Text(
-                    log.status.labelFr,
-                    style: TextStyle(
-                      color: statusColor,
-                      fontWeight: FontWeight.w700,
+              final (tone, icon) = intakeLook(log.status);
+              final newDay =
+                  index == 0 ||
+                  !DateUtils.isSameDay(
+                    logs[index - 1].scheduledAt,
+                    log.scheduledAt,
+                  );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (newDay) SectionTitle(day.format(log.scheduledAt)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: MergeSemantics(
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 12,
+                          runSpacing: 6,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${formatTime(log.scheduledAt)}  ${log.medicationName}',
+                                  style: text.titleSmall,
+                                ),
+                                Text(
+                                  log.actionAt == null
+                                      ? log.dosageText
+                                      : '${log.dosageText}, réponse à ${formatTime(log.actionAt!)}',
+                                  style: text.bodyMedium,
+                                ),
+                              ],
+                            ),
+                            StatusBadge(
+                              tone: tone,
+                              icon: icon,
+                              label: log.status.labelFr,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               );
             },
           );

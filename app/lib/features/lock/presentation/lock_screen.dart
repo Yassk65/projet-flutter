@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
 import 'package:sante_faso/l10n/app_localizations.dart';
 
@@ -17,6 +18,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   final _pinController = TextEditingController();
   Timer? _countdownTimer;
   bool _autoPromptedBio = false;
+  bool _tooShort = false;
 
   @override
   void initState() {
@@ -47,7 +49,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   Future<void> _submitPin() async {
     final pin = _pinController.text.trim();
-    if (pin.length < 4) return;
+    setState(() => _tooShort = pin.length < 4);
+    if (_tooShort) return;
     await ref.read(lockControllerProvider.notifier).unlockWithPin(pin);
     if (mounted) {
       _pinController.clear();
@@ -119,7 +122,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.lock_outline, size: 64, color: scheme.primary),
+                  Icon(Icons.lock_outline, size: 48, color: scheme.primary),
                   const SizedBox(height: 16),
                   Text(
                     l10n.lockTitle,
@@ -142,58 +145,35 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     obscureText: true,
                     maxLength: 6,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 26, letterSpacing: 10),
+                    style: text.headlineSmall?.copyWith(letterSpacing: 10),
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     onSubmitted: (_) => _submitPin(),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Code PIN',
                       counterText: '',
+                      errorText: _tooShort
+                          ? 'Le code contient 4 à 6 chiffres.'
+                          : null,
                     ),
                   ),
                   const SizedBox(height: 14),
                   if (state.isLockedOut) ...[
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: scheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        l10n.lockCooldownMessage(
-                          state.lockoutRemaining.inSeconds.clamp(1, 3600),
-                        ),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: scheme.onErrorContainer,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    Notice.error(
+                      l10n.lockCooldownMessage(
+                        state.lockoutRemaining.inSeconds.clamp(1, 3600),
                       ),
                     ),
                     const SizedBox(height: 14),
                   ] else if (state.errorMessage != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: scheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        state.errorMessage!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: scheme.onErrorContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+                    Notice.error(state.errorMessage!),
                     const SizedBox(height: 14),
                   ],
-                  FilledButton.icon(
-                    onPressed: (state.isBusy || state.isLockedOut)
-                        ? null
-                        : _submitPin,
-                    icon: const Icon(Icons.lock_open),
-                    label: const Text('Déverrouiller'),
+                  PrimaryButton(
+                    label: 'Déverrouiller',
+                    busyLabel: 'Vérification…',
+                    icon: Icons.lock_open,
+                    busy: state.isBusy,
+                    onPressed: state.isLockedOut ? null : _submitPin,
                   ),
                   if (state.biometricEnabled && state.biometricAvailable) ...[
                     const SizedBox(height: 12),
@@ -207,16 +187,14 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       label: Text(l10n.lockUseBiometrics),
                     ),
                   ],
-                  const SizedBox(height: 20),
-                  TextButton.icon(
+                  // Éloigné du bouton principal, et neutre : il mène à une
+                  // explication, l'effacement demande deux confirmations.
+                  const SizedBox(height: 36),
+                  TextButton(
                     onPressed: state.isBusy
                         ? null
                         : () => _confirmResetFlow(context),
-                    icon: Icon(Icons.delete_forever, color: scheme.error),
-                    label: Text(
-                      l10n.lockForgotPin,
-                      style: TextStyle(color: scheme.error),
-                    ),
+                    child: Text(l10n.lockForgotPin),
                   ),
                 ],
               ),

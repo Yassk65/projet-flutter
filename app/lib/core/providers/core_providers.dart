@@ -92,9 +92,7 @@ class LocalWipeService {
     // 4. Supprimer toutes les photos d'ordonnances chiffrées et exports temporaires
     try {
       final supportDir = await getApplicationSupportDirectory();
-      await _ref
-          .read(photoCipherProvider)
-          .deleteAllEncryptedScans(supportDir);
+      await _ref.read(photoCipherProvider).deleteAllEncryptedScans(supportDir);
     } catch (e) {
       SafeLogger.warn('wipe', 'photo_wipe_warning');
     }
@@ -120,9 +118,12 @@ final localWipeServiceProvider = Provider<LocalWipeService>((ref) {
 });
 
 /// Convertit le mode thème stocké en `ThemeMode` Flutter.
+/// Valeur enregistrée dans le profil pour le mode plein soleil.
+const sunThemeMode = 'sun';
+
 ThemeMode parseThemeMode(String raw) {
   return switch (raw) {
-    'light' => ThemeMode.light,
+    'light' || sunThemeMode => ThemeMode.light,
     'dark' => ThemeMode.dark,
     _ => ThemeMode.system,
   };

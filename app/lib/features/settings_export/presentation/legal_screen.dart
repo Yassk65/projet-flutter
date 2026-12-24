@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/l10n/app_localizations.dart';
 
 class LegalScreen extends StatelessWidget {
@@ -12,8 +13,7 @@ class LegalScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mentions légales et sécurité')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: PageList(
         children: [
           MedicalDisclaimerBanner(message: l10n.medicalDisclaimerFull),
           const SizedBox(height: 20),

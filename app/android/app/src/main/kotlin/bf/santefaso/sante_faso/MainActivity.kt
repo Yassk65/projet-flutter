@@ -44,6 +44,16 @@ class MainActivity : FlutterFragmentActivity() {
                             )
                         )
                     }
+                    "setMaxBrightness" -> {
+                        window.attributes = window.attributes.apply {
+                            screenBrightness = if (call.arguments == true) {
+                                WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+                            } else {
+                                WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                            }
+                        }
+                        result.success(null)
+                    }
                     "openBatterySettings" -> {
                         try {
                             val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)

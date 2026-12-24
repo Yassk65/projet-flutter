@@ -53,4 +53,7 @@ abstract interface class MedicationRepository {
     DateTime? now,
   });
   Future<void> markIntakeSkipped(String intakeId, {DateTime? now});
+
+  /// Annule une réponse donnée par erreur : la prise redevient « À prendre ».
+  Future<void> resetIntake(String intakeId, {DateTime? now});
 }

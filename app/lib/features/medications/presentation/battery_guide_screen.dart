@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
 import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
 
@@ -83,8 +84,7 @@ class _BatteryGuideScreenState extends ConsumerState<BatteryGuideScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Aide batterie et rappels')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: PageList(
         children: [
           Text(
             'Pourquoi certains téléphones bloquent les rappels ?',
@@ -124,10 +124,7 @@ class _BatteryGuideScreenState extends ConsumerState<BatteryGuideScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        CircleAvatar(
-                          radius: 13,
-                          child: Text('${i + 1}'),
-                        ),
+                        CircleAvatar(radius: 13, child: Text('${i + 1}')),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -158,14 +155,9 @@ class _BatteryGuideScreenState extends ConsumerState<BatteryGuideScreen> {
                   .read(notificationServiceProvider)
                   .sendTestNotification();
               if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    ok
-                        ? 'Notification test envoyée.'
-                        : 'Notifications bloquées : autorisez-les dans les paramètres.',
-                  ),
-                ),
+              showMessage(
+                context,
+                ok ? 'Notification test envoyée.' : 'Notifications bloquées : autorisez-les dans les paramètres.',
               );
             },
             icon: const Icon(Icons.notifications_active_outlined),
