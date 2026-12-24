@@ -363,18 +363,22 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        fmt.format(p.createdAt),
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.titleMedium,
-                                      ),
-                                      Chip(label: Text(p.status.labelFr)),
-                                    ],
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: Wrap(
+                                      alignment: WrapAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        Text(
+                                          fmt.format(p.createdAt),
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleMedium,
+                                        ),
+                                        Chip(label: Text(p.status.labelFr)),
+                                      ],
+                                    ),
                                   ),
                                   if (p.aiProviderLabel != null) ...[
                                     const SizedBox(height: 4),

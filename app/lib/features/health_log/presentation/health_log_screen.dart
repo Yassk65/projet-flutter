@@ -59,6 +59,7 @@ class _HealthLogScreenState extends ConsumerState<HealthLogScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Carnet de suivi')),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab_health_log',
         onPressed: () => context.push(
           _selectedType == null
               ? '/health-log/new'

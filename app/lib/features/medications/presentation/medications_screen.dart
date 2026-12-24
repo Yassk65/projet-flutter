@@ -111,6 +111,7 @@ class MedicationsScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab_medications',
         onPressed: () => context.push('/medications/new'),
         icon: const Icon(Icons.add),
         label: const Text('Ajouter'),

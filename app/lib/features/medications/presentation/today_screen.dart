@@ -238,19 +238,23 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Prises du jour ($takenCount/${intakes.length})',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        TextButton.icon(
-                          onPressed: () => context.push('/medications/history'),
-                          icon: const Icon(Icons.history),
-                          label: const Text('Historique'),
-                        ),
-                      ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'Prises du jour ($takenCount/${intakes.length})',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          TextButton.icon(
+                            onPressed: () => context.push('/medications/history'),
+                            icon: const Icon(Icons.history),
+                            label: const Text('Historique'),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 8),
                     for (final intake in intakes) ...[

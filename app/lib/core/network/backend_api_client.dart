@@ -448,9 +448,10 @@ class DioBackendApiClient implements BackendApiClient {
 
   AppFailure _mapDioError(DioException e) {
     final code = e.response?.statusCode;
-    final detail = e.response?.data is Map<String, dynamic>
-        ? (e.response!.data as Map<String, dynamic>)['detail'] as String?
-        : null;
+    final data = e.response?.data;
+    final rawDetail = data is Map<String, dynamic> ? data['detail'] : null;
+    // FastAPI renvoie une liste (et non un texte) pour les erreurs 422.
+    final detail = rawDetail is String ? rawDetail : null;
 
     if (code == 403) return const ConsentRequiredFailure();
     if (code == 401) {

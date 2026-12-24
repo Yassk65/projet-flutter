@@ -40,6 +40,17 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
     Future.microtask(() => _loadPois(forceRefresh: false));
   }
 
+  /// Recentre la carte si elle a déjà été affichée. Sinon, elle s'ouvrira
+  /// directement sur `_centerLat` / `_centerLng` (voir `initialCenter`).
+  void _recenterMap(double zoom) {
+    if (_showList) return;
+    try {
+      _mapController.move(LatLng(_centerLat, _centerLng), zoom);
+    } catch (_) {
+      // Carte pas encore affichée (premier chargement en cours).
+    }
+  }
+
   Future<void> _useCurrentLocation() async {
     setState(() {
       _loading = true;
@@ -49,6 +60,7 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
 
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!mounted) return;
       if (!serviceEnabled) {
         setState(() {
           _loading = false;
@@ -62,6 +74,7 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
+      if (!mounted) return;
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
         setState(() {
@@ -83,9 +96,7 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
         _centerLng = pos.longitude;
         _selectedAreaLabel = 'Ma position';
       });
-      if (!_showList) {
-        _mapController.move(LatLng(_centerLat, _centerLng), 14);
-      }
+      _recenterMap(14);
       await _loadPois(forceRefresh: false);
     } catch (_) {
       if (!mounted) return;
@@ -104,11 +115,7 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
       _selectedAreaLabel = city.name;
       _locationPermissionDenied = false;
     });
-    if (!_showList) {
-      try {
-        _mapController.move(LatLng(_centerLat, _centerLng), 13.5);
-      } catch (_) {}
-    }
+    _recenterMap(13.5);
     await _loadPois(forceRefresh: false);
   }
 

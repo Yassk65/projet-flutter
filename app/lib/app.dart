@@ -1,6 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sante_faso/core/router/app_router.dart';
 import 'package:sante_faso/core/theme/app_theme.dart';
@@ -65,11 +63,7 @@ class _SanteFasoAppState extends ConsumerState<SanteFasoApp>
       themeMode: themeMode,
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: router,
     );
   }

@@ -259,6 +259,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<MedicationForm>(
                   initialValue: _form,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Forme',
                     prefixIcon: Icon(Icons.category_outlined),
@@ -318,8 +319,9 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
                     ),
                   ),
                 const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       'Horaires de prise',
@@ -405,6 +407,7 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
             const SizedBox(height: 12),
             DropdownButtonFormField<ScheduleRecurrenceType>(
               initialValue: s.recurrenceType,
+              isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Fréquence',
                 isDense: true,
