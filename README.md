@@ -18,13 +18,17 @@ Application mobile **hors ligne d'abord** (Flutter + backend FastAPI SQLite) d'a
   - **Carte OpenStreetMap / Overpass** (position GPS ou villes du Burkina Faso, cache local Drift, sans statut « de garde » non vérifié),
   - **Export PDF & JSON** et **suppression totale** (appareil + serveur).
 - `backend/` : API **FastAPI** sur **SQLite async** (`SQLAlchemy 2 + aiosqlite + Alembic`, `PRAGMA foreign_keys=ON`, mode WAL), authentification **JWT (15 min) + refresh token tournant haché (30 j)**, mots de passe **Argon2id**, gestion du consentement (403 si absent), fournisseur IA derrière une interface (`AI_PROVIDER=fake` par défaut, adaptateur `gemini` officiel `google-genai` activable par `.env`).
-- `docs/` : [ARCHITECTURE.md](docs/ARCHITECTURE.md) et [RESTE_A_FAIRE.md](docs/RESTE_A_FAIRE.md).
+- `docs/` :
+  - [ARCHITECTURE.md](docs/ARCHITECTURE.md) : besoin, architecture, choix techniques, API
+  - [RAPPORT_TESTS.md](docs/RAPPORT_TESTS.md) : stratégie et résultats des tests
+  - [NOTICE_DEPLOIEMENT.md](docs/NOTICE_DEPLOIEMENT.md) : installation, signature, génération des livrables
+  - [RESTE_A_FAIRE.md](docs/RESTE_A_FAIRE.md) : état du projet et tests terrain
 
 ---
 
 ## 2. Prérequis
 
-- **Flutter** stable (testé avec Flutter `3.50.2` / Dart `3.14.2`, requis Dart ≥ 3.10 pour les build hooks `sqlite3mc`).
+- **Flutter** stable (testé avec Flutter `3.50.4` / Dart `3.14.4`, Dart ≥ 3.14.2 exigé par `pubspec.yaml`).
 - **Android SDK** avec plateformes API 36 et 37 (`minSdk 24`, `targetSdk 36`, `compileSdk 37` requis par `flutter_local_notifications 23.2.0` / `androidx.core 1.19.0`).
 - **Python 3.11+** (et `uv` recommandé, ou `pip`/`venv`). Aucun Docker requis.
 
@@ -87,6 +91,12 @@ flutter analyze
 flutter test
 ```
 
+Test d'intégration, sur un émulateur ou un téléphone branché (il **efface les données locales de l'app** sur cet appareil) :
+
+```powershell
+flutter test integration_test -d emulator-5554
+```
+
 ### Lancer sur émulateur Android (debug)
 
 L'URL par défaut en debug pointe sur `http://10.0.2.2:8000` (hôte local depuis l'émulateur Android) :
@@ -143,3 +153,15 @@ flutter build apk --debug --dart-define=API_URL=http://192.168.1.25:8000
 ## 6. Vérifications et tests terrain
 
 Consultez [docs/RESTE_A_FAIRE.md](docs/RESTE_A_FAIRE.md) pour la liste exhaustive de ce qui a été vérifié automatiquement, des limites connues et du protocole de tests à exécuter sur un téléphone Android réel (redémarrage, mode avion, écran verrouillé, économie de batterie).
+
+---
+
+## 7. Organisation Git
+
+- `main` : version stable, remise à l'enseignant.
+- Une branche par membre (ex. `jordy`), fusionnée dans `main` par pull request relue par un autre membre.
+- Messages au format [Conventional Commits](https://www.conventionalcommits.org/fr/) : `feat`, `fix`, `test`, `docs`, `build`.
+
+## 8. Usage de l'IA générative
+
+Conformément à la fiche de projet, l'équipe déclare avoir utilisé **Claude Code (Anthropic)** sur la branche `jordy` pour l'audit de conformité, des corrections de bugs, l'écriture de tests et la rédaction de la documentation. Les commits concernés portent la mention `Co-Authored-By: Claude`.

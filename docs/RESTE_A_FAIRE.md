@@ -7,8 +7,8 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 ## 1. Ce qui fonctionne et a été exécuté / testé automatiquement
 
 ### Application Flutter (`app/`)
-- **`flutter analyze`** : **0 erreur, 0 warning, 0 info** (exécuté sur Flutter `3.50.2` / Dart `3.14.2`).
-- **`flutter test`** : **22 tests unitaires et repositories passés** :
+- **`flutter analyze`** : **0 erreur, 0 warning, 0 info** (exécuté sur Flutter `3.50.4` / Dart `3.14.4`).
+- **`flutter test`** : **53 tests passés** (unitaires, repositories, widgets et parcours complet). Détail dans [RAPPORT_TESTS.md](RAPPORT_TESTS.md). Les tests unitaires et repositories couvrent notamment :
   - **Code PIN (`PinService`)** : validation format 4–6 chiffres, hash PBKDF2-HMAC-SHA256 salé, vérification en temps constant, verrouillage progressif après 5 échecs (30 s, 60 s, 120 s, 300 s, 600 s), refus même du bon PIN pendant le délai.
   - **Chiffrement des photos (`PhotoCipher` & `KeyManager`)** : AES-256-GCM 256 bits, absence de texte en clair, rejet d'une image altérée.
   - **Base Drift chiffrée sur disque (`sqlite3mc`)** : écriture d'un vrai fichier chiffré via `PRAGMA hexkey`, vérification que l'en-tête n'est pas `SQLite format 3` et qu'aucun nom patient n'apparaît en clair, rejet (`SqliteException`) à l'ouverture avec une mauvaise clé, réouverture normale avec la bonne clé.
@@ -45,7 +45,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 
 1. **Accents dans le PDF exporté (`dart_pdf`)** : la police standard `Helvetica` intégrée à `pdf` émet un avertissement `Helvetica has no Unicode support` sur certains caractères accentués (`é, è, ê, à, ï`). Le PDF se génère et s'ouvre correctement, mais embarquer une police TTF légère (ex. `NotoSans-Regular.ttf` / `NotoSans-Bold.ttf` en asset) garantira un rendu typographique parfait des accents français (et plus tard du mooré/dioula).
 2. **Taille de l'APK universel (74,9 Mo)** : l'APK release universel embarque les binaires natifs de toutes les architectures (`arm64-v8a`, `armeabi-v7a`, `x86_64`). Utiliser `flutter build apk --release --split-per-abi` pour distribuer des APK beaucoup plus légers sur des téléphones d'entrée de gamme.
-3. **Signature de l'APK** : l'APK release actuel utilise temporairement la clé `debug` (`signingConfig = signingConfigs.getByName("debug")`) pour la démonstration éducative ; un keystore release dédié est obligatoire avant toute distribution sur Google Play.
+3. **Signature de l'APK** : sans fichier `app/android/key.properties`, l'APK release est signé avec la clé `debug`. Un keystore dédié est obligatoire avant toute distribution (voir [NOTICE_DEPLOIEMENT.md](NOTICE_DEPLOIEMENT.md)).
 4. **Avertissement Gradle sur `flutter_image_compress_common`** : le plugin applique encore le Kotlin Gradle Plugin classique (warning Flutter 3.50, sans blocage aujourd'hui ; à surveiller lors des mises à jour du plugin).
 5. **Rate limiter backend en mémoire** : le limiteur de requêtes (`SlidingWindowRateLimiter`) convient à un déploiement mono-processus SQLite ; si plusieurs workers uvicorn sont lancés, un stockage partagé serait nécessaire.
 6. **Bouton « Modifier / Ré-autoriser » hors ligne sur Consentements** : l'octroi d'un consentement depuis `Plus → Consentements` requiert de joindre `/api/v1/health` pour lire le nom exact du fournisseur IA actif (choix de sécurité volontaire pour ne jamais consentir à l'aveugle).

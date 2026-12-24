@@ -16,7 +16,50 @@
 4. **Orientation vers les soins** : carte et liste OpenStreetMap / Overpass des centres de santé et pharmacies (GPS ou villes du Burkina Faso), mise en cache locale, sans mention « pharmacie de garde » non vérifiée.
 5. **Maîtrise des données** : base locale chiffrée, biométrie + PIN sans porte dérobée, export PDF & JSON, suppression complète (appareil + serveur).
 
-### 1.2 Périmètre V1 vs V2+
+### 1.2 User stories
+
+| N° | En tant que… | je veux… | afin de… | Priorité |
+|---|---|---|---|---|
+| US1 | patient chronique | recevoir un rappel à l'heure de chaque prise, même sans réseau | ne pas oublier mon traitement | Haute |
+| US2 | patient | marquer une prise « Pris », « Reporter » ou « Non pris » | suivre mon observance | Haute |
+| US3 | patient | adapter mes horaires (jeûne, travail, voyage) | garder un traitement compatible avec ma vie | Haute |
+| US4 | patient | noter ma tension, ma glycémie et mes symptômes | les montrer à mon médecin | Haute |
+| US5 | patient | trouver une pharmacie ou un centre de santé proche | me soigner rapidement | Haute |
+| US6 | patient | photographier une ordonnance et relire ce que l'IA a compris | saisir mes médicaments plus vite, sans erreur | Moyenne |
+| US7 | patient | verrouiller l'app par PIN ou biométrie | protéger mes données de santé | Haute |
+| US8 | aidant | exporter le dossier en PDF | le remettre à un soignant | Moyenne |
+| US9 | utilisateur | supprimer toutes mes données | rester maître de ma vie privée | Haute |
+
+### 1.3 Cas d'utilisation
+
+```mermaid
+flowchart LR
+    P(("Patient / aidant"))
+    P --> A["Gérer ses médicaments"]
+    P --> B["Répondre à un rappel"]
+    P --> C["Tenir son carnet de suivi"]
+    P --> D["Trouver un lieu de soins"]
+    P --> E["Scanner une ordonnance"]
+    P --> F["Exporter ou supprimer ses données"]
+    A -. déclenche .-> N["Notifications locales"]
+    D -. utilise .-> G["GPS"]
+    D -. utilise .-> O["API Overpass / OpenStreetMap"]
+    E -. utilise .-> H["Appareil photo"]
+    E -. utilise .-> I["API SANTÉ+ FASO (FastAPI)"]
+```
+
+**Cas détaillé : scanner une ordonnance**
+
+| Élément | Description |
+|---|---|
+| Précondition | Un profil existe. Un compte est nécessaire uniquement pour l'analyse. |
+| Scénario nominal | 1. Le patient prend une photo. 2. Elle est chiffrée localement. 3. Il accepte le consentement. 4. L'API analyse l'image. 5. Il compare chaque champ à la photo, corrige et valide. 6. Le rappel est créé. |
+| Hors ligne | La photo reste chiffrée « En attente » et pourra être envoyée plus tard. |
+| Permission refusée | Un écran explique pourquoi la caméra est utile et ouvre les paramètres. |
+| Consentement refusé | Aucun envoi ; la photo reste sur le téléphone. |
+| Erreur serveur (502/504) | Message clair ; aucun résultat n'est deviné. |
+
+### 1.4 Périmètre V1 vs V2+
 - **V1 100 % locale pour les données de santé** : le compte serveur sert uniquement à l'authentification du scan IA, au suivi du consentement et à la suppression côté serveur. Aucune synchronisation cloud en V1.
 - **Évolutions V2+ préparées sans sur-ingénierie** : multi-profils famille (`profile_id` UUID sur toutes les tables), mooré/dioula (`l10n` ARB + `locale` sur `medical_references`), partage médecin / télé-consultation (UUID, horodatages, export JSON/PDF), vaccination, Freemium.
 
@@ -76,15 +119,104 @@ flowchart LR
 
 ---
 
-## 4. Stack vérifiée
+### 3.1 Patron retenu : feature-first en trois couches
 
-### Mobile (`app/pubspec.yaml`, Flutter `3.50.2` / Dart `3.14.2`)
+Chaque fonctionnalité (`features/<nom>/`) contient ses couches :
+
+| Couche | Contenu | Règle |
+|---|---|---|
+| `presentation/` | Écrans et providers Riverpod | N'accède aux données qu'à travers les interfaces de dépôt |
+| `domain/` | Entités, règles métier, interfaces de dépôt | Aucune dépendance à la base ni au réseau |
+| `data/` | Dépôts Drift, clients HTTP | Implémente les interfaces du domaine |
+
+`core/` regroupe ce qui est partagé (base, sécurité, réseau, thème, navigation).
+
+**Pourquoi ce patron ?** Le découpage par fonctionnalité permet de se répartir le travail et de modifier un module sans toucher aux autres. Les interfaces de dépôt permettent de remplacer la base, le GPS ou l'API par des versions simulées dans les tests. Une Clean Architecture complète (une classe par cas d'utilisation) aurait ajouté beaucoup de fichiers pour des opérations simples ; un MVVM organisé par type de fichier aurait dispersé chaque fonctionnalité dans plusieurs dossiers.
+
+### 3.2 Affichage adaptatif
+
+- Largeur < 600 dp : barre de navigation en bas.
+- Largeur ≥ 600 dp (tablette, téléphone en paysage) : rail de navigation latéral.
+- Thème clair, sombre ou automatique, choisi dans `Plus → Préférences`.
+
+---
+
+## 4. Choix techniques
+
+### 4.1 Comparatif argumenté
+
+**Gestion d'état**
+
+| Solution | Avantages | Inconvénients | Décision |
+|---|---|---|---|
+| Provider | Simple, bien documenté | Dépend du `BuildContext`, erreurs à l'exécution si un provider manque | Écarté |
+| **Riverpod** | Indépendant de l'arbre de widgets, `StreamProvider` adapté aux flux de la base, remplacement facile dans les tests | Vocabulaire à apprendre | **Retenu** |
+| Bloc | Très structuré, transitions traçables | Beaucoup de code (événements, états) pour des écrans surtout alimentés par la base | Écarté |
+| GetX | Très court à écrire | Mélange état, navigation et injection ; dépendances globales difficiles à tester | Écarté |
+
+**Navigation**
+
+| Solution | Avantages | Inconvénients | Décision |
+|---|---|---|---|
+| Navigator 1.0 (`push`/`pop`) | Aucune dépendance | Redirections et onglets persistants à gérer à la main | Écarté |
+| Navigator 2.0 direct | Contrôle complet | Verbeux (RouterDelegate, parser) | Écarté |
+| **go_router** | `redirect` central pour le verrouillage et le premier lancement, onglets conservés avec `StatefulShellRoute` | Dépendance supplémentaire | **Retenu** |
+
+**Client HTTP**
+
+| Solution | Avantages | Inconvénients | Décision |
+|---|---|---|---|
+| http | Léger, officiel | Délais, envoi multipart et erreurs typées à compléter soi-même | Écarté |
+| **dio** | Délais par étape, multipart pour les photos, erreurs typées, adaptateur remplaçable en test | Plus lourd | **Retenu** |
+
+**Sérialisation JSON**
+
+| Solution | Avantages | Inconvénients | Décision |
+|---|---|---|---|
+| json_serializable / freezed | Code généré, pratique avec de nombreux modèles | Étape de génération en plus | Écarté |
+| **Lecture manuelle** | Contrôle champ par champ : une valeur absente reste `null` et s'affiche « À vérifier » | À écrire et à tester soi-même | **Retenu** (peu de modèles réseau) |
+
+**Persistance locale**
+
+| Solution | Avantages | Inconvénients | Décision |
+|---|---|---|---|
+| shared_preferences | Très simple | Clé/valeur, non chiffré, inadapté aux relations | Écarté |
+| hive | Rapide | Pas de relations ni de contraintes SQL | Écarté |
+| sqflite | SQL classique | Requêtes en texte non vérifiées, chiffrement à ajouter | Écarté |
+| **drift + sqlite3mc** | Requêtes typées, flux réactifs, migrations, base chiffrée | Génération de code | **Retenu** |
+
+Les secrets (clés de chiffrement, jetons, empreinte du PIN) vont dans **flutter_secure_storage**, qui s'appuie sur le Keystore Android et le Keychain iOS.
+
+### 4.2 Services du terminal et permissions
+
+| Service | Plugin | Android | iOS (`Info.plist`) | Si refusé |
+|---|---|---|---|---|
+| Notifications locales | `flutter_local_notifications` | `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED` | Demande à l'exécution | Bandeau d'alerte et bouton « Autoriser » |
+| Géolocalisation | `geolocator` | `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | `NSLocationWhenInUseUsageDescription` | Explication et choix d'une ville |
+| Appareil photo / galerie | `image_picker` | `CAMERA` | `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription` | Explication et accès aux paramètres |
+| Biométrie | `local_auth` | `USE_BIOMETRIC` | `NSFaceIDUsageDescription` | Code PIN |
+| Stockage local | `drift`, `flutter_secure_storage` | Aucune | Aucune | — |
+| Infos appareil, réglages | *Platform channel* Kotlin `bf.santefaso.app/device` | Aucune | Non implémenté | Guide batterie générique |
+
+Le service principal est la **notification locale** : elle répond au besoin central (ne pas oublier une prise) et fonctionne sans réseau.
+
+### 4.3 Performance et gestion des erreurs
+
+- Photos réduites à 1600 px et compressées avant chiffrement et envoi.
+- Résultats de la carte gardés 48 h en cache local, avec 5 s minimum entre deux appels et 120 lieux au plus.
+- Délais réseau bornés : 12 s pour se connecter, 22 à 35 s pour recevoir.
+- Les erreurs techniques sont converties en `AppFailure` avec un message en français. Chaque écran gère chargement, erreur, vide et hors ligne.
+- Jeton expiré (401) : la session est rafraîchie une fois, puis la requête est rejouée.
+
+### 4.4 Stack vérifiée
+
+#### Mobile (`app/pubspec.yaml`, Flutter `3.50.4` / Dart `3.14.4`)
 - UI & Navigation : `material_ui ^1.1.0` (`1.14.0`), `flutter_riverpod ^3.5.0`, `go_router ^18.2.1`, `flutter_localizations` + `intl` (ARB `fr`).
 - Stockage & Sécurité : `drift ^2.35.4` (`2.36.0`), `sqlite3 ^3.3.1` (`3.9.3` + `sqlite3mc` via build hooks), `flutter_secure_storage ^11.1.1` (`11.2.0`), `cryptography ^2.9.0`, `local_auth ^3.0.4`.
 - Rappels & Capteurs : `flutter_local_notifications ^23.2.0`, `timezone ^0.11.2`, `flutter_timezone ^5.1.1`, `image_picker ^1.1.2`, `flutter_image_compress ^2.5.1`.
 - Carnet, Carte, Réseau & Export : `fl_chart ^1.3.2`, `flutter_map ^8.3.1` (`8.4.0`), `latlong2 ^0.10.1`, `geolocator ^14.2.0`, `dio ^5.9.2`, `pdf ^3.14.0`, `share_plus ^13.3.1`, `url_launcher ^6.3.1`.
 
-### Backend (`backend/pyproject.toml`, Python 3.11+)
+#### Backend (`backend/pyproject.toml`, Python 3.11+)
 - `fastapi`, `uvicorn[standard]`, `pydantic`, `pydantic-settings`, `python-multipart`.
 - **Base SQLite uniquement** : `sqlalchemy[asyncio]`, `aiosqlite`, `alembic` (`render_as_batch=True`), `PRAGMA foreign_keys=ON`, `PRAGMA journal_mode=WAL`. Pas d'`asyncpg`, pas de Docker obligatoire.
 - Sécurité : `PyJWT` (access 15 min), refresh token opaque rotatif 30 j stocké haché SHA-256 avec détection de réutilisation, `argon2-cffi` (Argon2id), rate limiting glissant.
@@ -115,7 +247,66 @@ flowchart LR
 
 ---
 
-## 6. Arborescence réalisée
+## 6. API utilisées
+
+### 6.1 API SANTÉ+ FASO (développée par l'équipe)
+
+API REST FastAPI, préfixe `/api/v1`, réponses JSON. La documentation interactive (Swagger) est générée automatiquement sur `/docs` quand le serveur tourne.
+
+| Méthode | Chemin | Jeton | Rôle | Réponse | Erreurs propres |
+|---|---|---|---|---|---|
+| GET | `/health` | Non | État et fournisseur d'IA actif | 200 | — |
+| POST | `/auth/register` | Non | Créer un compte (`identifier`, `password` ≥ 8 caractères) | 201 + jetons | 409, 429 |
+| POST | `/auth/login` | Non | Se connecter | 200 + jetons | 401, 429 |
+| POST | `/auth/refresh` | Non (jeton de rafraîchissement dans le corps) | Renouveler la session | 200 + jetons | 401, 429 |
+| POST | `/auth/logout` | Non (jeton de rafraîchissement dans le corps) | Révoquer la session | 204 | — |
+| GET | `/consents` | Oui | Lister ses consentements | 200 | 401 |
+| POST | `/consents` | Oui | Donner son consentement | 201 | 401 |
+| DELETE | `/consents/{consent_type}` | Oui | Retirer son consentement | 204 | 401 |
+| POST | `/prescriptions/analyze` | Oui | Analyser une photo (multipart `image`, `locale`) | 200 | 400, 403, 413, 415, 429, 502, 504 |
+| DELETE | `/account` | Oui | Supprimer le compte et ses données | 204 | 401 |
+
+Toute requête mal formée renvoie 422. L'en-tête d'authentification est `Authorization: Bearer <access_token>`.
+
+Exemple de réponse de `/prescriptions/analyze` :
+
+```json
+{
+  "provider_name": "fake",
+  "provider_label": "Service de démonstration local",
+  "explanation_verified": false,
+  "explanation_status": "non vérifiée",
+  "disclaimer": "Explication pédagogique non vérifiée générée par IA…",
+  "summary": null,
+  "items": [
+    {
+      "name": "Metformine",
+      "dosage": "500 mg",
+      "frequency": "Matin et soir",
+      "duration": null,
+      "instructions": null,
+      "frequency_ambiguous": false,
+      "suggested_times_minutes": [480, 1200],
+      "needs_verification_fields": [],
+      "pedagogical_explanation": null
+    }
+  ]
+}
+```
+
+### 6.2 API publiques
+
+| API | Appel | Usage | Authentification |
+|---|---|---|---|
+| Overpass (OpenStreetMap) | `POST https://overpass-api.de/api/interpreter` | Pharmacies et centres de santé autour d'un point | Aucune |
+| Tuiles OpenStreetMap | `GET https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Fond de carte | Aucune (User-Agent identifiable exigé) |
+| Google Gemini (facultatif) | Appelée par le backend uniquement | Lecture de l'ordonnance | Clé dans `backend/.env` |
+
+Le serveur Overpass public est partagé et parfois saturé. Dans ce cas, l'app affiche les lieux en cache ou un message clair.
+
+---
+
+## 7. Arborescence réalisée
 
 ```text
 projet-flutter/
@@ -124,6 +315,8 @@ projet-flutter/
 ├── README.md
 ├── docs/
 │   ├── ARCHITECTURE.md
+│   ├── NOTICE_DEPLOIEMENT.md
+│   ├── RAPPORT_TESTS.md
 │   └── RESTE_A_FAIRE.md
 ├── app/
 │   ├── pubspec.yaml
@@ -142,7 +335,8 @@ projet-flutter/
 │   │       ├── prescriptions/{data,domain,presentation}
 │   │       ├── care_map/{data,domain,presentation}
 │   │       └── settings_export/{data,presentation}
-│   └── test/ (step1..step6 tests unitaires & repositories)
+│   ├── test/ (tests unitaires, repositories, widgets et parcours)
+│   └── integration_test/ (parcours complet sur appareil)
 └── backend/
     ├── pyproject.toml
     ├── alembic.ini & alembic/ (render_as_batch=True)
