@@ -179,47 +179,80 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 class _MainNavigationShell extends StatelessWidget {
   const _MainNavigationShell({required this.navigationShell});
 
+  /// Largeur (dp) à partir de laquelle la barre du bas devient un rail latéral
+  /// (tablettes et téléphones en paysage).
+  static const double _railBreakpoint = 600;
+
   final StatefulNavigationShell navigationShell;
+
+  void _goTo(int index) {
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final destinations = [
+      (icon: Icons.today_outlined, selected: Icons.today, label: l10n.navToday),
+      (icon: Icons.medication_outlined, selected: Icons.medication, label: l10n.navMedications),
+      (icon: Icons.monitor_heart_outlined, selected: Icons.monitor_heart, label: l10n.navHealthLog),
+      (icon: Icons.map_outlined, selected: Icons.map, label: l10n.navMap),
+      (icon: Icons.more_horiz, selected: Icons.menu, label: l10n.navMore),
+    ];
+
+    if (MediaQuery.sizeOf(context).width >= _railBreakpoint) {
+      return Scaffold(
+        body: SafeArea(
+          child: Row(
+            children: [
+              // Défilement : cinq entrées ne tiennent pas sur un écran très bas.
+              LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: IntrinsicHeight(
+                      child: NavigationRail(
+                        selectedIndex: navigationShell.currentIndex,
+                        onDestinationSelected: _goTo,
+                        labelType: NavigationRailLabelType.all,
+                        destinations: [
+                          for (final d in destinations)
+                            NavigationRailDestination(
+                              icon: Icon(d.icon),
+                              selectedIcon: Icon(d.selected),
+                              label: Text(d.label),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(child: navigationShell),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) {
-          navigationShell.goBranch(
-            index,
-            initialLocation: index == navigationShell.currentIndex,
-          );
-        },
+        onDestinationSelected: _goTo,
         destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.today_outlined),
-            selectedIcon: const Icon(Icons.today),
-            label: l10n.navToday,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.medication_outlined),
-            selectedIcon: const Icon(Icons.medication),
-            label: l10n.navMedications,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.monitor_heart_outlined),
-            selectedIcon: const Icon(Icons.monitor_heart),
-            label: l10n.navHealthLog,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.map_outlined),
-            selectedIcon: const Icon(Icons.map),
-            label: l10n.navMap,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.more_horiz),
-            selectedIcon: const Icon(Icons.menu),
-            label: l10n.navMore,
-          ),
+          for (final d in destinations)
+            NavigationDestination(
+              icon: Icon(d.icon),
+              selectedIcon: Icon(d.selected),
+              label: d.label,
+            ),
         ],
       ),
     );
