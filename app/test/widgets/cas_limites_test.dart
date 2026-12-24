@@ -93,8 +93,9 @@ void main() {
       await tapVisible(tester, find.text('Liste'));
       await pumpUntilFound(
         tester,
-        find.text('Aucun lieu trouvé dans cette zone'),
+        find.text('Lieux non chargés'),
       );
+      expect(find.text('Réessayer'), findsOneWidget);
     });
 
     testWidgets('aucun résultat : état vide', (tester) async {

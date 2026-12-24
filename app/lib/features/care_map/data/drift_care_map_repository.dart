@@ -16,7 +16,11 @@ abstract interface class OverpassClient {
 }
 
 class HttpOverpassClient implements OverpassClient {
-  HttpOverpassClient({Dio? dio})
+  HttpOverpassClient({
+    Dio? dio,
+    this.retryPauses = const [Duration(seconds: 3), Duration(seconds: 8)],
+    this.maxDuration = const Duration(seconds: 45),
+  })
     : _dio =
           dio ??
           Dio(
@@ -31,10 +35,20 @@ class HttpOverpassClient implements OverpassClient {
             ),
           );
 
-  static const String _overpassEndpoint =
-      'https://overpass-api.de/api/interpreter';
+  /// Serveurs publics gratuits, souvent saturés : essayés l'un après l'autre.
+  static const List<String> endpoints = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter',
+  ];
 
   final Dio _dio;
+
+  /// Pause avant chaque nouveau tour des serveurs, comme ils le demandent.
+  final List<Duration> retryPauses;
+
+  /// Au-delà, aucun nouvel essai n'est lancé.
+  final Duration maxDuration;
 
   @override
   Future<List<CarePoiEntity>> queryNearby({
@@ -43,21 +57,54 @@ class HttpOverpassClient implements OverpassClient {
     required double radiusMeters,
   }) async {
     final radius = radiusMeters.clamp(500, 15000).round();
+    // Position arrondie à ~100 m : suffisant pour chercher, plus discret.
+    final around =
+        '(around:$radius,${latitude.toStringAsFixed(3)},${longitude.toStringAsFixed(3)});';
     final query =
         '[out:json][timeout:18];('
-        'nwr["amenity"="pharmacy"](around:$radius,$latitude,$longitude);'
+        'nwr["amenity"="pharmacy"]$around'
         r'nwr["amenity"~"^(hospital|clinic|doctors)$"]'
-        '(around:$radius,$latitude,$longitude);'
+        '$around'
         r'nwr["healthcare"~"^(hospital|clinic|centre|pharmacy)$"]'
-        '(around:$radius,$latitude,$longitude);'
-        ');out center tags 120;';
+        '$around'
+        ');out center 600;';
 
+    final watch = Stopwatch()..start();
+    Object? lastError;
+    for (var round = 0; round <= retryPauses.length; round++) {
+      if (round > 0) await Future<void>.delayed(retryPauses[round - 1]);
+      var serverAnswered = false;
+      for (final endpoint in endpoints) {
+        if (watch.elapsed >= maxDuration) break;
+        try {
+          return await _query(endpoint, query);
+        } on DioException catch (e) {
+          lastError = e;
+          if (e.type != DioExceptionType.connectionError) serverAnswered = true;
+        } on FormatException catch (e) {
+          lastError = e;
+          serverAnswered = true;
+        }
+      }
+      // Aucun serveur joignable : c'est le téléphone qui est hors ligne.
+      if (!serverAnswered) break;
+    }
+    throw lastError ?? const FormatException('overpass_unavailable');
+  }
+
+  Future<List<CarePoiEntity>> _query(String endpoint, String query) async {
     final res = await _dio.post<Map<String, dynamic>>(
-      _overpassEndpoint,
+      endpoint,
       data: {'data': query},
       options: Options(contentType: Headers.formUrlEncodedContentType),
     );
-    final elements = (res.data?['elements'] as List<dynamic>?) ?? const [];
+    final elements = res.data?['elements'];
+    // Surchargé, Overpass peut répondre 200 avec une liste vide et une
+    // remarque : ce n'est pas « aucun lieu ».
+    if (elements is! List ||
+        (elements.isEmpty && res.data?['remark'] != null)) {
+      throw const FormatException('overpass_incomplete');
+    }
     return parseOverpassElements(elements, DateTime.now());
   }
 
@@ -234,20 +281,20 @@ class DriftCareMapRepository implements CareMapRepository {
       );
     } catch (e) {
       SafeLogger.warn('care_map', 'overpass_fallback_cache');
-      // Repli sur tout cache disponible (d'abord cette zone, sinon toute la table locale)
-      final fallbackRows = cachedRows.isNotEmpty
+      // Repli sur le cache de cette zone, sinon sur les lieux proches déjà vus.
+      final rows = cachedRows.isNotEmpty
           ? cachedRows
           : await _db.select(_db.poiCache).get();
+      final fallback = [
+        for (final poi in rows.map(_mapRow))
+          if (poi.distanceMetersFrom(latitude, longitude) <= 30000) poi,
+      ];
       return CarePoiSearchResult(
-        pois: _sortByDistance(
-          fallbackRows.map(_mapRow).toList(),
-          latitude,
-          longitude,
-        ),
+        pois: _sortByDistance(fallback, latitude, longitude),
         fromCache: true,
-        warningMessage: fallbackRows.isEmpty
-            ? 'Hors ligne ou serveur OpenStreetMap occupé. Aucun lieu en cache pour cette zone.'
-            : 'Hors ligne ou serveur OpenStreetMap occupé : affichage des lieux en cache local.',
+        warningMessage: fallback.isEmpty
+            ? 'Hors ligne, ou serveur de carte occupé.'
+            : 'Hors ligne, ou serveur de carte occupé : voici les lieux enregistrés.',
       );
     }
   }

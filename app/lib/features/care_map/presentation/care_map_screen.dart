@@ -33,6 +33,9 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
   bool _locationPermissionDenied = false;
   bool _fromCache = false;
   String? _warningBanner;
+
+  /// Vrai si l'avertissement vient d'une recherche qu'on peut relancer.
+  bool _canRetry = false;
   String? _errorMessage;
   List<CarePoiEntity> _pois = const [];
 
@@ -119,9 +122,16 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
     await _loadPois(forceRefresh: false);
   }
 
+  /// Numéro de la dernière recherche : une réponse tardive pour une ancienne
+  /// zone ne remplace pas la nouvelle.
+  int _searchId = 0;
+
   Future<void> _loadPois({required bool forceRefresh}) async {
+    final searchId = ++_searchId;
     setState(() {
       _loading = true;
+      _warningBanner = null;
+      _canRetry = false;
       _errorMessage = null;
     });
     try {
@@ -132,15 +142,16 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
         radiusMeters: 6000,
         forceRefresh: forceRefresh,
       );
-      if (!mounted) return;
+      if (!mounted || searchId != _searchId) return;
       setState(() {
         _pois = result.pois;
         _fromCache = result.fromCache;
         _warningBanner = result.warningMessage;
+        _canRetry = result.warningMessage != null;
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || searchId != _searchId) return;
       setState(() {
         _loading = false;
         _errorMessage = 'Impossible de charger les lieux de soins.';
@@ -243,7 +254,7 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
         actions: [
           IconButton(
             tooltip: 'Actualiser cette zone',
-            onPressed: () => _loadPois(forceRefresh: true),
+            onPressed: _loading ? null : () => _loadPois(forceRefresh: true),
             icon: const Icon(Icons.refresh),
           ),
           const SizedBox(width: 4),
@@ -263,7 +274,19 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_warningBanner != null) ...[
-                    AppOfflineBanner(message: _warningBanner!),
+                    Notice(
+                      tone: Tone.neutral,
+                      icon: _canRetry ? Icons.cloud_off : Icons.info_outline,
+                      message: _warningBanner!,
+                      actions: [
+                        if (_canRetry)
+                          OutlinedButton.icon(
+                            onPressed: () => _loadPois(forceRefresh: true),
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Réessayer'),
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 10),
                   ],
                   ButtonPair(
@@ -323,7 +346,7 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
                     onOpenSettings: () =>
                         ref.read(deviceChannelProvider).openAppSettings(),
                   )
-                : _loading
+                : _loading && _showList
                 ? const AppLoadingView(
                     message: 'Recherche des centres de santé et pharmacies…',
                   )
@@ -345,7 +368,9 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
     if (items.isEmpty) {
       return AppEmptyView(
         icon: Icons.location_off_outlined,
-        title: 'Aucun lieu trouvé dans cette zone',
+        title: _canRetry
+            ? 'Lieux non chargés'
+            : 'Aucun lieu trouvé dans cette zone',
         subtitle: 'La carte est parfois incomplète. Essayez une autre ville, ou actualisez avec une connexion.',
         actionLabel: 'Choisir une ville',
         actionIcon: Icons.location_city,
@@ -372,6 +397,16 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
         );
       },
     );
+  }
+
+  String _countLabel(int count) {
+    if (_loading) return 'Recherche des lieux…';
+    if (count == 0) {
+      return _canRetry ? 'Lieux non chargés' : 'Aucun lieu trouvé ici';
+    }
+    final places = count == 1 ? '1 lieu' : '$count lieux';
+    if (!_fromCache) return places;
+    return count == 1 ? '$places enregistré' : '$places enregistrés';
   }
 
   Widget _buildMapView(List<CarePoiEntity> items, ColorScheme scheme) {
@@ -465,10 +500,8 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
             liveRegion: true,
             child: StatusBadge(
               tone: Tone.neutral,
-              icon: Icons.place_outlined,
-              label:
-                  '${items.length} lieu${items.length > 1 ? 'x' : ''}'
-                  '${_fromCache ? ' (enregistrés)' : ''}',
+              icon: _loading ? Icons.sync : Icons.place_outlined,
+              label: _countLabel(items.length),
             ),
           ),
         ),
@@ -478,15 +511,17 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
           right: 16,
           child: Center(
             child: FilledButton.icon(
-              onPressed: () {
-                final c = _mapController.camera.center;
-                setState(() {
-                  _centerLat = c.latitude;
-                  _centerLng = c.longitude;
-                  _selectedAreaLabel = 'Zone choisie';
-                });
-                _loadPois(forceRefresh: true);
-              },
+              onPressed: _loading
+                  ? null
+                  : () {
+                      final c = _mapController.camera.center;
+                      setState(() {
+                        _centerLat = c.latitude;
+                        _centerLng = c.longitude;
+                        _selectedAreaLabel = 'Zone choisie';
+                      });
+                      _loadPois(forceRefresh: true);
+                    },
               icon: const Icon(Icons.search),
               label: const Text('Rechercher ici'),
             ),
