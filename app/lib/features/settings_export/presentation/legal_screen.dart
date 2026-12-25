@@ -21,11 +21,12 @@ class LegalScreen extends StatelessWidget {
         MedicalDisclaimerBanner(message: l10n.medicalDisclaimerFull),
         const SizedBox(height: 12),
         _SectionCard(
-          title: 'Projet éducatif — SANTÉ+ FASO',
+          title: 'À propos de SANTÉ+ FASO',
           body:
-              'Application développée dans un cadre éducatif par Yassine Ouedraogo, '
-              'Sadia Segda et Jordy Poda pour accompagner les patients chroniques au Burkina Faso '
-              '(diabète, hypertension, drépanocytose, paludisme récurrent), leurs familles et leurs aidants.',
+              'SANTÉ+ FASO accompagne au quotidien les patients chroniques du Burkina Faso '
+              '(diabète, hypertension, drépanocytose, paludisme récurrent), leurs familles et leurs aidants : '
+              'rappels de prises, carnet de suivi, lecture d\'ordonnance et carte des lieux de soins.\n'
+              'Application créée par Yassine Ouedraogo, Sadia Segda et Jordy Poda.',
         ),
         const SizedBox(height: 12),
         const _SectionCard(
@@ -57,7 +58,7 @@ class LegalScreen extends StatelessWidget {
         const SizedBox(height: 16),
         PageText(
           child: Text(
-            'Version V1.0 — En cas d\'urgence médicale, rendez-vous immédiatement au CSPS ou hôpital le plus proche.',
+            'Version 1.0.0. En cas d\'urgence médicale, rendez-vous immédiatement au CSPS ou hôpital le plus proche.',
             style: text.bodyMedium,
           ),
         ),

@@ -1,6 +1,6 @@
 # SANTÉ+ FASO — Architecture et Cadrage Technique (V1)
 
-> **Projet éducatif** — Équipe : Yassine Ouedraogo, Sadia Segda, Jordy Poda  
+> **Équipe** : Yassine Ouedraogo, Sadia Segda, Jordy Poda  
 > **Plateformes** : Android (prioritaire V1 : `minSdk 24`, `targetSdk 36`, `compileSdk 37`), iOS compatible  
 > **Statut** : V1 implémentée et vérifiée par tests automatisés (voir [RESTE_A_FAIRE.md](RESTE_A_FAIRE.md) pour les tests terrain sur appareil réel).
 
@@ -71,7 +71,7 @@ flowchart LR
 - L'application *explique* et *rappelle* uniquement : aucun diagnostic, aucune prescription, aucune modification automatique de posologie.
 - Une prise sans réponse passe à `missed` (« Oublié ») après un délai réglable (2 h par défaut), recalculé à l'ouverture/reprise de l'application ; l'interface rappelle explicitement de ne jamais doubler une prise sans avis médical ou pharmaceutique.
 - **Anti-hallucination et anti-injection IA** : le prompt système Gemini indique que le texte lu sur l'ordonnance est exclusivement une donnée brute, jamais une instruction. Tout champ absent/illisible retourne `null`, est listé dans `needs_verification_fields` et s'affiche « À vérifier ». Une fréquence ambiguë vide systématiquement `suggested_times_minutes` côté serveur (`enforce_safety_rules()`).
-- **Explications IA non vérifiées** : toutes les explications produites par IA sont affichées comme « non vérifiées », sans citation inventée, avec bandeau pédagogique renvoyant vers le médecin, le pharmacien ou un CSPS.
+- **Explications IA non vérifiées** : toutes les explications produites par IA sont affichées comme « non vérifiées », sans citation inventée, avec bandeau d'information renvoyant vers le médecin, le pharmacien ou un CSPS.
 - **Contenu médical local** : aucune fiche médicale n'est rédigée de mémoire ; la table `medical_references` et l'écran dédié contiennent uniquement des liens officiels généraux de l'OMS et des messages d'orientation vers un soignant ou un CSPS.
 
 ### 2.2 Confidentialité et chiffrement
@@ -274,10 +274,10 @@ Exemple de réponse de `/prescriptions/analyze` :
 ```json
 {
   "provider_name": "fake",
-  "provider_label": "Service de démonstration local",
+  "provider_label": "Exemple intégré, sans lecture de la photo",
   "explanation_verified": false,
   "explanation_status": "non vérifiée",
-  "disclaimer": "Explication pédagogique non vérifiée générée par IA…",
+  "disclaimer": "Explication non vérifiée générée par IA…",
   "summary": null,
   "items": [
     {

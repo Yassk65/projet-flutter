@@ -153,7 +153,7 @@ class ConsentsScreen extends ConsumerWidget {
 
 /// Nom lisible du fournisseur renvoyé par le serveur (`AI_PROVIDER`).
 String _providerLabel(String code) => switch (code) {
-  'fake' => 'démonstration locale',
+  'fake' => 'exemple intégré, sans lecture de la photo',
   'gemini' => 'Google Gemini',
   _ => code,
 };

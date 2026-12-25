@@ -42,7 +42,7 @@ def create_app(
         version="1.0.0",
         description=(
             "API FastAPI (SQLite) pour SANTÉ+ FASO : authentification JWT, gestion du "
-            "consentement et proxy sécurisé d'analyse pédagogique d'ordonnances. "
+            "consentement et proxy sécurisé d'analyse d'ordonnances. "
             "Aucune image ni donnée médicale d'ordonnance n'est stockée côté serveur."
         ),
         lifespan=lifespan,

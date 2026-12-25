@@ -82,7 +82,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get medicalDisclaimerShort =>
-      'Information pédagogique uniquement : ne remplace pas un avis médical. Consultez un médecin, un pharmacien ou un CSPS.';
+      'Information générale : ne remplace pas un avis médical. Consultez un médecin, un pharmacien ou un CSPS.';
 
   @override
   String get medicalDisclaimerFull =>

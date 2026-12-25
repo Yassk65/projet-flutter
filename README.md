@@ -1,8 +1,8 @@
-# SANTÉ+ FASO — MVP V1
+# SANTÉ+ FASO
 
 Application mobile **hors ligne d'abord** (Flutter + backend FastAPI SQLite) d'accompagnement quotidien des patients chroniques au Burkina Faso (**diabète, hypertension artérielle, drépanocytose, paludisme récurrent**), de leurs familles et de leurs aidants.
 
-> **Projet éducatif** — Yassine Ouedraogo, Sadia Segda et Jordy Poda  
+> **Équipe** : Yassine Ouedraogo, Sadia Segda et Jordy Poda  
 > **Sécurité médicale** : SANTÉ+ FASO explique et rappelle. Elle ne pose aucun diagnostic, ne prescrit rien et ne modifie jamais une posologie.
 
 ---
@@ -123,7 +123,7 @@ flutter run --dart-define=API_URL=http://192.168.1.25:8000
 
 ---
 
-## 5. Génération de l'APK de démonstration
+## 5. Génération de l'APK
 
 En mode **release**, l'application exige strictement une URL backend en **`https://`** (refusée à la fois par `AndroidManifest.xml` et par `AppConfig.validatedApiBaseUrl`).
 

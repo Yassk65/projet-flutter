@@ -111,7 +111,7 @@ void main() => config.testExecutable(() async {
       'batterie': ('/battery-guide', 'Pourquoi certains'),
       'profil': ('/profile/edit', 'Maladies suivies'),
       'ressources': ('/medical-references', 'Source'),
-      'mentions': ('/legal', 'Projet éducatif'),
+      'mentions': ('/legal', 'À propos de SANTÉ+ FASO'),
     }),
   );
   testWidgets(

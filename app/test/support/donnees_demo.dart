@@ -22,7 +22,7 @@ import 'test_app.dart';
 class DemoBackend implements BackendApiClient {
   static const _health = BackendHealthInfo(
     aiProvider: 'fake',
-    aiProviderLabel: 'Service de démonstration local',
+    aiProviderLabel: 'Exemple intégré, sans lecture de la photo',
     sendsImageAbroad: false,
   );
 
@@ -55,8 +55,8 @@ class DemoBackend implements BackendApiClient {
     String locale = 'fr',
   }) async => const RemotePrescriptionAnalysis(
     providerName: 'fake',
-    providerLabel: 'Service de démonstration local',
-    disclaimer: 'Explication pédagogique non vérifiée générée par IA. Demandez conseil à un professionnel de santé.',
+    providerLabel: 'Exemple intégré, sans lecture de la photo',
+    disclaimer: 'Explication non vérifiée générée par IA. Demandez conseil à un professionnel de santé.',
     items: [
       RemoteExtractedItem(
         name: 'Metformine',
@@ -226,7 +226,7 @@ Future<String> _fill(TestApp app, Uint8List photo) async {
   await scans.grantPrescriptionConsent(
     profileId: profile.id,
     aiProviderName: 'fake',
-    aiProviderLabel: 'Service de démonstration local',
+    aiProviderLabel: 'Exemple intégré, sans lecture de la photo',
     sendsImageAbroad: false,
   );
   await scans.saveEncryptedOfflineScan(

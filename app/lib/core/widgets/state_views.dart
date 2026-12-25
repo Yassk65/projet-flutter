@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 
-/// Bandeau pédagogique obligatoire sur les écrans médicaux et explicatifs.
+/// Bandeau d'information médicale obligatoire sur les écrans médicaux et explicatifs.
 class MedicalDisclaimerBanner extends StatelessWidget {
   const MedicalDisclaimerBanner({super.key, required this.message});
 

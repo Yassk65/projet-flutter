@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     def public_ai_provider_label(self) -> str:
         if self.ai_provider == "gemini":
             return f"Google Gemini ({self.ai_model})"
-        return "Service de démonstration local (Fake — aucun envoi externe)"
+        return "Exemple intégré, sans lecture de la photo"
 
     @property
     def sends_image_abroad(self) -> bool:

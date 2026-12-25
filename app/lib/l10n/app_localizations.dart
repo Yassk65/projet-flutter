@@ -232,7 +232,7 @@ abstract class AppLocalizations {
   /// No description provided for @medicalDisclaimerShort.
   ///
   /// In fr, this message translates to:
-  /// **'Information pédagogique uniquement : ne remplace pas un avis médical. Consultez un médecin, un pharmacien ou un CSPS.'**
+  /// **'Information générale : ne remplace pas un avis médical. Consultez un médecin, un pharmacien ou un CSPS.'**
   String get medicalDisclaimerShort;
 
   /// No description provided for @medicalDisclaimerFull.
