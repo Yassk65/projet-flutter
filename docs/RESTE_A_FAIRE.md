@@ -18,7 +18,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
   - **Scan & consentement (`DriftPrescriptionRepository`)** : texte de consentement nommant le fournisseur actif et l'envoi à l'étranger sans promettre zéro conservation externe, sauvegarde chiffrée hors ligne, refus sans consentement, fréquence ambiguë vidant systématiquement les horaires proposés, **aucun médicament/rappel créé avant validation explicite du patient**.
   - **Carte (`HttpOverpassClient` & `DriftCareMapRepository`)** : parsing OSM pharmacies / centres de santé sans statut « de garde », cache Drift avec TTL, repli automatique sur le cache en cas d'échec réseau / mode hors ligne.
   - **Export (`PatientDataExporter`)** : génération JSON complet (sans PIN, sans clés de chiffrement) et PDF valide (`%PDF-...`).
-- **Build Android Release (`flutter build apk --release`)** : **compilé avec succès** (`app/build/app/outputs/flutter-apk/app-release.apk`, 74,5 Mo fat APK multi-ABI, `minSdk 24`, `targetSdk 36`, `compileSdk 37`, avec `sqlite3mc`).
+- **Build Android Release (`flutter build apk --release`)** : **compilé avec succès** (`app/build/app/outputs/flutter-apk/app-release.apk`, 76,6 Mo fat APK multi-ABI, `minSdk 24`, `targetSdk 36`, `compileSdk 37`, avec `sqlite3mc`).
 
 ### Backend FastAPI (`backend/`)
 - **`ruff check app tests`** : **0 erreur**.
@@ -45,7 +45,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 ## 3. Bugs connus et limites à connaître
 
 1. **Accents dans le PDF exporté (`dart_pdf`)** : la police standard `Helvetica` intégrée à `pdf` émet un avertissement `Helvetica has no Unicode support` sur certains caractères accentués (`é, è, ê, à, ï`). Le PDF se génère et s'ouvre correctement, mais embarquer une police TTF légère (ex. `NotoSans-Regular.ttf` / `NotoSans-Bold.ttf` en asset) garantira un rendu typographique parfait des accents français (et plus tard du mooré/dioula).
-2. **Taille de l'APK universel (74,5 Mo)** : l'APK release universel embarque les binaires natifs de toutes les architectures (`arm64-v8a`, `armeabi-v7a`, `x86_64`). Utiliser `flutter build apk --release --split-per-abi` pour distribuer des APK beaucoup plus légers sur des téléphones d'entrée de gamme.
+2. **Taille de l'APK universel (76,6 Mo)** : l'APK release universel embarque les binaires natifs de toutes les architectures (`arm64-v8a`, `armeabi-v7a`, `x86_64`). Utiliser `flutter build apk --release --split-per-abi` pour distribuer des APK beaucoup plus légers sur des téléphones d'entrée de gamme.
 3. **Signature de l'APK** : sans fichier `app/android/key.properties`, l'APK release est signé avec la clé `debug`. Un keystore dédié est obligatoire avant toute distribution (voir [NOTICE_DEPLOIEMENT.md](NOTICE_DEPLOIEMENT.md)).
 4. **Avertissement Gradle sur `flutter_image_compress_common`** : le plugin applique encore le Kotlin Gradle Plugin classique (warning Flutter 3.50, sans blocage aujourd'hui ; à surveiller lors des mises à jour du plugin).
 5. **Rate limiter backend en mémoire** : le limiteur de requêtes (`SlidingWindowRateLimiter`) convient à un déploiement mono-processus SQLite ; si plusieurs workers uvicorn sont lancés, un stockage partagé serait nécessaire.

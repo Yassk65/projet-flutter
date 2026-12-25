@@ -13,7 +13,7 @@ Exécution du 25/12/2026, après la refonte « Lumière du jour », branche `jor
 | Parcours complet, exécuté sur PC | 1 | ✅ Réussi |
 | Parcours complet sur appareil (`integration_test`) | 1 | ⏳ Écrit, à exécuter |
 | Backend (`pytest`) | 4 | ✅ 4 réussis |
-| Compilation APK release | — | ✅ 74,5 Mo, signature de démonstration (clé debug) |
+| Compilation APK release | — | ✅ 76,6 Mo, signature de démonstration (clé debug) |
 | Tests manuels | 20 | ⏳ À exécuter |
 
 ## 2. Stratégie
