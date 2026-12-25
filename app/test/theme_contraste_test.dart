@@ -80,13 +80,13 @@ void main() {
       _expectReadable(SkyTones.atHour(hour), '$hour h');
     }
     _expectReadable(SkyTones.darkTheme, 'thème sombre');
-    _expectReadable(SkyTones.sun, 'plein soleil');
+    _expectReadable(SkyTones.sun, 'plein soleil', minimum: 7);
   });
 }
 
 /// Le halo éclaircit le ciel : on vérifie les deux couleurs du dégradé, avec
 /// et sans lui.
-void _expectReadable(SkyTones sky, String reason) {
+void _expectReadable(SkyTones sky, String reason, {double minimum = 4.5}) {
   for (final base in [sky.top, sky.bottom]) {
     final lit = Color.alphaBlend(
       Colors.white.withValues(alpha: sky.halo),
@@ -95,7 +95,7 @@ void _expectReadable(SkyTones sky, String reason) {
     for (final background in [base, lit]) {
       expect(
         contrast(sky.ink, background),
-        greaterThanOrEqualTo(4.5),
+        greaterThanOrEqualTo(minimum),
         reason: reason,
       );
     }

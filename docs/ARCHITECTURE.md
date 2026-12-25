@@ -78,7 +78,7 @@ flowchart LR
 - **Base locale Drift chiffrée (`sqlite3mc`)** : `sqlite3` configuré via Dart build hooks (`hooks: user_defines: sqlite3: source: sqlite3mc`), clé 256 bits générée par `Random.secure()` sur l'appareil, stockée dans `flutter_secure_storage`, appliquée via `PRAGMA hexkey` et validée immédiatement via `PRAGMA user_version;`.
 - **Photos d'ordonnances hors ligne** : compressées puis chiffrées en **AES-256-GCM** (`PhotoCipher`, clé dédiée 256 bits dans `flutter_secure_storage`) avant écriture dans `encrypted_scans/`.
 - **Code PIN & Biométrie** : PIN (4–6 chiffres) dérivé par PBKDF2-HMAC-SHA256 (100 000 itérations, sel 128 bits), comparaison en temps constant, verrouillage progressif après 5 échecs (30 s, 60 s, 120 s, 300 s, 600 s). **Aucune porte dérobée** : l'oubli implique une réinitialisation complète des données locales après double confirmation.
-- **Écran verrouillé & logs** : `FLAG_SECURE` sur Android en version release (désactivé en debug pour filmer la démonstration), `android:allowBackup="false"`, notifications locales discrètes (`NotificationVisibility.private`, aucun nom de médicament sur l'écran verrouillé), zéro donnée de santé dans les logs mobiles et serveur.
+- **Écran verrouillé & logs** : captures d'écran et vidéo autorisées dans toutes les versions (`FLAG_SECURE` retiré le 25/12/2026 ; à remettre avant une diffusion publique), `android:allowBackup="false"`, notifications locales discrètes (`NotificationVisibility.private`, aucun nom de médicament sur l'écran verrouillé), zéro donnée de santé dans les logs mobiles et serveur.
 - **Zéro persistance d'ordonnance côté serveur** : l'image est lue en mémoire avec vérification de taille, type MIME et magic bytes, transmise en mémoire au fournisseur IA (`types.Part.from_bytes` pour Gemini), puis immédiatement libérée et fermée dans `finally`. Aucune image ni aucun texte d'ordonnance n'est stocké dans SQLite ni journalisé.
 - **Consentement explicite** : refus HTTP 403 sans consentement actif correspondant au fournisseur IA configuré ; le texte nomme le fournisseur actif, précise le transfert à l'étranger le cas échéant, et ne promet pas que le fournisseur externe ne conserve rien.
 - **HTTPS obligatoire en release** : `android:usesCleartextTraffic="false"` en release (`true` uniquement dans `src/debug/AndroidManifest.xml`) + vérification `AppConfig.validatedApiBaseUrl` avec `--dart-define=API_URL=...`.
@@ -322,7 +322,7 @@ projet-flutter/
 ├── app/
 │   ├── pubspec.yaml
 │   ├── l10n.yaml
-│   ├── android/ (minSdk 24, targetSdk 36, FLAG_SECURE, BootReceiver, allowBackup=false)
+│   ├── android/ (minSdk 24, targetSdk 36, BootReceiver, allowBackup=false)
 │   ├── ios/ (Info.plist permissions FR)
 │   ├── lib/
 │   │   ├── main.dart, app.dart

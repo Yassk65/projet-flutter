@@ -33,7 +33,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 
 ## 2. Ce qui n'a PAS encore été exécuté / testé
 
-1. **Exécution interactive sur un téléphone Android physique ou émulateur** : tous les écrans, permissions système Android, biométrie matérielle, caméra/galerie, notifications OS réelles, `FLAG_SECURE`, carte interactive OSM et partage PDF/JSON n'ont pas été lancés sur un terminal physique dans cette session.
+1. **Exécution interactive sur un téléphone Android physique ou émulateur** : tous les écrans, permissions système Android, biométrie matérielle, caméra/galerie, notifications OS réelles, carte interactive OSM et partage PDF/JSON n'ont pas été lancés sur un terminal physique dans cette session.
 2. **Appel réseau réel vers Google Gemini (`AI_PROVIDER=gemini`)** : l'adaptateur `GeminiPrescriptionAiProvider` (SDK `google-genai`, `types.Part.from_bytes`, `response_schema`) est implémenté mais n'a pas été exécuté contre une vraie clé `AI_API_KEY`.
 3. **Appel réseau réel vers Overpass API et tuiles OpenStreetMap depuis l'app**  : le client Overpass a été essayé en réel depuis le PC (173 lieux à Ouagadougou), et les tuiles s'affichent sur téléphone. L'affichage des lieux sur téléphone reste à confirmer.
 4. **Build iOS (Xcode / macOS)** : `Info.plist` est préparé en français, mais le projet n'a pas été compilé sur macOS/iOS.
@@ -60,7 +60,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 ### A. Installation, sécurité et verrouillage
 - [ ] Installer l'APK sur un téléphone Android physique (idéalement entrée de gamme, Android 10–15).
 - [ ] Parcourir le premier lancement : mention légale obligatoire, création du PIN (vérifier l'avertissement sans porte dérobée), biométrie, profil, explication notifications.
-- [ ] Sur l'APK **release**, vérifier que les captures d'écran et l'aperçu dans le sélecteur d'applications récentes sont **bloqués/noirs** (`FLAG_SECURE`).
+- [ ] Sur l'APK **release**, vérifier que les captures d'écran et vidéo **fonctionnent** (`FLAG_SECURE` retiré ; décider s'il faut le remettre avant une diffusion publique).
 - [ ] Mettre l'app en arrière-plan au-delà du délai choisi (`Verrouillage automatique`) puis revenir : vérifier que l'écran de verrouillage s'affiche.
 - [ ] Saisir 5 fois un mauvais PIN : vérifier l'apparition du compte à rebours de 30 secondes et le blocage pendant le délai.
 - [ ] Tester « Code PIN oublié ? » : vérifier la **double confirmation** puis la suppression complète et le retour au premier lancement.

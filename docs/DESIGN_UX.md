@@ -62,7 +62,7 @@ L'ISO 9241-11 mesure l'utilisabilité dans un **contexte** donné. Le nôtre imp
 Le design s'appelle **« Comme à la maison »** : l'app doit être un endroit sûr, familial et soignant. Il remplace « Lumière du jour », dont il garde le ciel qui suit l'heure du téléphone (matin, midi, soir, nuit).
 
 - **La même famille et la même soignante** accompagnent le patient d'un écran à l'autre. Elles sont dessinées pour l'app (sources et script : `docs/maquettes/illustrations`) et embarquées : rien à télécharger.
-- Les illustrations sont décoratives : ignorées par TalkBack, et retirées quand le texte est agrandi, sur un écran très bas ou en plein soleil.
+- Les illustrations sont décoratives : ignorées par TalkBack, et retirées quand le texte est agrandi ou sur un écran très bas.
 - Les encouragements ne reprochent jamais un oubli ; la consigne « ne doublez jamais la dose » reste affichée.
 
 | Ouverture | Bienvenue | Verrouillage |
@@ -87,11 +87,11 @@ Contrastes calculés (minimum exigé : 4,5 en clair et sombre, 7 en plein soleil
 |---|---|---|---|
 | Texte sur la page | 14,2 | 16,0 | 21,0 |
 | Texte secondaire sur une carte | 6,6 | 8,9 | 21,0 |
-| Bouton principal | 6,9 | 9,0 | 21,0 |
-| Message d'attention | 7,7 | 9,1 | 13,4 |
-| Message d'erreur | 6,3 | 8,1 | 11,5 |
-| Réussite | 5,6 | 7,6 | 12,5 |
-| Contour de champ (minimum 3) | 4,0 | 5,1 | 21,0 |
+| Bouton principal | 6,9 | 9,0 | 10,2 |
+| Message d'attention | 7,7 | 9,1 | 11,5 |
+| Message d'erreur | 6,3 | 8,1 | 9,5 |
+| Réussite | 5,6 | 7,6 | 10,7 |
+| Contour de champ (minimum 3) | 4,0 | 5,1 | 15,1 |
 
 Texte sur le ciel : au moins 4,5 à chaque heure du jour, vérifié par le même test.
 
@@ -99,7 +99,7 @@ Texte sur le ciel : au moins 4,5 à chaque heure du jour, vérifié par le même
 
 ### Mode plein soleil
 
-Fond blanc sans ciel, texte noir, contours de 2 px, aucun gris, et **luminosité de l'écran au maximum**. Il s'active par l'icône soleil de l'accueil ou dans `Mon espace → Préférences → Affichage`. Le quitter rétablit le thème précédent. Il sert aussi quand Android demande un contraste élevé. Il consomme plus de batterie : il n'est donc jamais activé d'office.
+Le même design (famille, ciel clair, teintes), avec un fond blanc, un texte noir, des encres foncées, des contours de 2 px, et **luminosité de l'écran au maximum**. Il s'active par l'icône soleil de l'accueil ou dans `Mon espace → Préférences → Affichage`. Le quitter rétablit le thème précédent. Il sert aussi quand Android demande un contraste élevé. Il consomme plus de batterie : il n'est donc jamais activé d'office.
 
 ### Composants (`ui_kit.dart` et `sky.dart`, dans `app/lib/core/widgets/`)
 

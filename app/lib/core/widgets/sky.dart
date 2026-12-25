@@ -8,7 +8,7 @@ import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 
 /// Couleurs du ciel : il suit l'heure du téléphone en thème clair, reste
-/// nocturne en thème sombre et disparaît en plein soleil.
+/// nocturne en thème sombre et très clair en plein soleil.
 class SkyTones {
   const SkyTones(this.top, this.bottom, this.ink, this.halo, this.orb);
 
@@ -66,11 +66,11 @@ class SkyTones {
     Color(0x33FFF3D0),
   );
   static const sun = SkyTones(
-    Color(0xFFFFFFFF),
-    Color(0xFFFFFFFF),
+    Color(0xFFCBEBEE),
+    Color(0xFFEAF8F3),
     Color(0xFF000000),
-    0,
-    Color(0x00000000),
+    0.6,
+    Color(0xFFFFD166),
   );
 
   static SkyTones atHour(int hour) => switch (hour) {
@@ -114,7 +114,6 @@ class SkyBackground extends StatelessWidget {
           page: Theme.of(context).scaffoldBackgroundColor,
           fade: fade,
           radius: radius,
-          sun: AppTones.of(context).isSun,
         ),
         child: child,
       ),
@@ -135,28 +134,16 @@ class _SkyPainter extends CustomPainter {
     required this.page,
     required this.fade,
     required this.radius,
-    required this.sun,
   });
 
   final SkyTones sky;
   final Color page;
   final double fade;
   final double radius;
-  final bool sun;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Rect.fromLTWH(0, 0, size.width, size.height + fade);
-    if (sun) {
-      canvas.drawRect(Offset.zero & size, Paint()..color = sky.top);
-      if (fade == 0 && radius > 0) {
-        canvas.drawRect(
-          Rect.fromLTWH(0, size.height - 2, size.width, 2),
-          Paint()..color = sky.ink,
-        );
-      }
-      return;
-    }
     canvas
       ..save()
       ..clipRRect(
@@ -247,7 +234,7 @@ class _SkyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SkyPainter old) =>
-      old.sky != sky || old.page != page || old.fade != fade || old.sun != sun;
+      old.sky != sky || old.page != page || old.fade != fade;
 }
 
 /// Bouton rond posé sur le ciel.
