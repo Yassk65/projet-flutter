@@ -8,7 +8,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 
 ### Application Flutter (`app/`)
 - **`flutter analyze`** : **0 erreur, 0 warning, 0 info** (exécuté sur Flutter `3.50.4` / Dart `3.14.4`).
-- **`flutter test`** : **73 tests passés** (unitaires, repositories, contraste, widgets, accessibilité et parcours complet). Détail dans [RAPPORT_TESTS.md](RAPPORT_TESTS.md). Les tests unitaires et repositories couvrent notamment :
+- **`flutter test`** : **77 tests passés** (unitaires, repositories, contraste, widgets, accessibilité et parcours complet). Détail dans [RAPPORT_TESTS.md](RAPPORT_TESTS.md). Les tests unitaires et repositories couvrent notamment :
   - **Code PIN (`PinService`)** : validation format 4–6 chiffres, hash PBKDF2-HMAC-SHA256 salé, vérification en temps constant, verrouillage progressif après 5 échecs (30 s, 60 s, 120 s, 300 s, 600 s), refus même du bon PIN pendant le délai.
   - **Chiffrement des photos (`PhotoCipher` & `KeyManager`)** : AES-256-GCM 256 bits, absence de texte en clair, rejet d'une image altérée.
   - **Base Drift chiffrée sur disque (`sqlite3mc`)** : écriture d'un vrai fichier chiffré via `PRAGMA hexkey`, vérification que l'en-tête n'est pas `SQLite format 3` et qu'aucun nom patient n'apparaît en clair, rejet (`SqliteException`) à l'ouverture avec une mauvaise clé, réouverture normale avec la bonne clé.

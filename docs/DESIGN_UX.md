@@ -16,8 +16,8 @@ L'ISO 9241-11 mesure l'utilisabilité dans un **contexte** donné. Le nôtre imp
 |---|---|
 | Lecture dehors, en plein soleil | Fond blanc, mode « Plein soleil » accessible en une touche depuis l'accueil |
 | Connexion absente ou lente | Rappels, carnet et photo utilisables hors ligne ; état du serveur affiché avant de se connecter |
-| Téléphone d'entrée de gamme, petit écran | Vérifié dès 320 dp de large, aucune police ni image à télécharger |
-| Vue fatiguée, doigts peu précis | Texte de 16 à 17 par défaut, agrandissement à 200 %, cibles d'au moins 48 dp |
+| Téléphone d'entrée de gamme, petit écran | Vérifié dès 320 dp de large ; police et dessins inclus dans l'app, rien à télécharger |
+| Vue fatiguée, doigts peu précis | Texte de 17 par défaut, agrandissement à 200 %, cibles d'au moins 48 dp |
 | Peu d'habitude de la lecture ou des applications | Mots courants, icône toujours accompagnée d'un texte, une seule action principale |
 
 ### Personas
@@ -43,7 +43,7 @@ L'ISO 9241-11 mesure l'utilisabilité dans un **contexte** donné. Le nôtre imp
 | Principe du cours | Application concrète |
 |---|---|
 | **Hiérarchie, une action principale par écran** | L'heure de la prochaine prise est l'élément le plus gros ; « Pris » est le seul bouton plein |
-| **Fitts** | Bouton « Pris » sur toute la largeur ; « Enregistrer » fixe en bas, près du pouce |
+| **Fitts** | Bouton « Pris » sur toute la largeur ; « Enregistrer » en grand à la fin du formulaire |
 | **Hick** | Carte de médicament : « Modifier » visible, le reste dans « Autres actions » |
 | **Miller, proximité** | Formulaires et réglages découpés en groupes titrés |
 | **Jakob** | Barre de 5 destinations en bas, rail latéral sur grand écran |
@@ -51,7 +51,7 @@ L'ISO 9241-11 mesure l'utilisabilité dans un **contexte** donné. Le nôtre imp
 | **Langage de l'utilisateur** (Nielsen 2) | « Le plus grand chiffre du tensiomètre » à côté de « Systolique » |
 | **Contrôle et liberté** (Nielsen 3) | « Annuler » après chaque réponse ; confirmation réservée aux suppressions |
 | **Prévention des erreurs** (Nielsen 5) | Forme du médicament à choisir soi-même, jours écrits « Mar », « Mer » |
-| **Reconnaître plutôt que se rappeler** (Nielsen 6) | Choix visibles sous forme de puces au lieu de menus déroulants |
+| **Reconnaître plutôt que se rappeler** (Nielsen 6) | Forme du médicament choisie sur des dessins ; choix visibles sous forme de puces au lieu de menus déroulants |
 | **Signaler et récupérer** (Nielsen 9) | L'erreur dit quoi faire, au plus près du champ ou du bouton |
 | **Jamais la couleur seule** (WCAG 1.4.1) | Icône + texte par état, courbe pointillée à points carrés, repères de carte carré « + » et rond « H » |
 
@@ -59,41 +59,50 @@ L'ISO 9241-11 mesure l'utilisabilité dans un **contexte** donné. Le nôtre imp
 
 ### Fondations (`app/lib/core/theme/app_theme.dart`)
 
-- **Indigo** : marque et action. **Vert : uniquement « Pris » et la réussite.** **Ocre** : attention. **Rouge** : erreur, oubli, suppression.
-- Les pharmacies sont en vert sur la carte, par convention : la croix et la forme carrée évitent la confusion.
-- Police du système. Texte de 14 minimum, 13 seulement pour la barre de navigation et les axes du graphique.
+Le design s'appelle **« Lumière du jour »** : le haut de chaque écran est un ciel qui suit l'heure du téléphone (matin, midi, soir, nuit). Les mesures exactes sont dans [SPECIFICATIONS.md](maquettes/SPECIFICATIONS.md).
 
-Contrastes mesurés (minimum exigé : 4,5 en clair et sombre, 7 en plein soleil) :
+| Midi | Nuit | Texte à 200 % |
+|---|---|---|
+| ![Aujourd'hui à midi](captures/aujourdhui.png) | ![Aujourd'hui la nuit](captures/aujourdhui_nuit.png) | ![Texte à 200 %](captures/aujourdhui_texte_200.png) |
+
+- **Noir** : action. **Vert : uniquement « Pris » et la réussite.** **Ocre** : attention. **Rouge** : erreur, oubli, suppression.
+- Les pharmacies sont en vert sur la carte, par convention : la croix et la forme carrée évitent la confusion.
+- Police **Outfit** (licence libre SIL OFL, incluse dans l'app). Texte de 15 minimum, 13 seulement pour la barre de navigation et les axes du graphique.
+- Un dessin par forme de médicament. Il montre la forme, **jamais l'aspect réel du produit** : le nom et le dosage sont toujours écrits à côté.
+
+Contrastes calculés (minimum exigé : 4,5 en clair et sombre, 7 en plein soleil) :
 
 | Couple | Clair | Sombre | Plein soleil |
 |---|---|---|---|
-| Texte sur fond | 18,1 | 16,8 | 21,0 |
-| Texte secondaire sur fond | 9,9 | 11,2 | 21,0 |
-| Bouton principal | 13,1 | 9,1 | 17,8 |
-| Message d'attention | 11,3 | 9,0 | 15,5 |
-| Erreur sur fond | 7,5 | 11,0 | 11,5 |
-| Réussite | 10,1 | 9,0 | 12,5 |
-| Contour de champ (minimum 3) | 5,0 | 6,1 | 21,0 |
+| Texte sur la page | 16,7 | 17,9 | 21,0 |
+| Texte secondaire sur une carte | 7,1 | 9,3 | 21,0 |
+| Bouton principal | 18,6 | 17,1 | 21,0 |
+| Message d'attention | 7,1 | 9,1 | 13,4 |
+| Message d'erreur | 5,7 | 8,3 | 11,5 |
+| Réussite | 5,7 | 7,6 | 12,5 |
+| Contour de champ (minimum 3) | 4,5 | 5,4 | 21,0 |
+
+Texte sur le ciel, au point le moins favorable : matin 9,8, midi 8,4, soir 8,2, nuit 7,6, thème sombre 12,0.
 
 `test/theme_contraste_test.dart` échoue si une couleur passe sous le seuil.
 
 ### Mode plein soleil
 
-Texte noir, contours de 2 px, caractères plus épais, aucun gris, et **luminosité de l'écran au maximum**. Il s'active par l'icône soleil de l'accueil ou dans `Plus → Préférences → Affichage`. Le quitter rétablit le thème précédent. Il sert aussi quand Android demande un contraste élevé. Il consomme plus de batterie : il n'est donc jamais activé d'office.
+Fond blanc sans ciel, texte noir, contours de 2 px, aucun gris, et **luminosité de l'écran au maximum**. Il s'active par l'icône soleil de l'accueil ou dans `Plus → Préférences → Affichage`. Le quitter rétablit le thème précédent. Il sert aussi quand Android demande un contraste élevé. Il consomme plus de batterie : il n'est donc jamais activé d'office.
 
-### Composants (`app/lib/core/widgets/ui_kit.dart`)
+### Composants (`ui_kit.dart` et `sky.dart`, dans `app/lib/core/widgets/`)
 
 | Composant | Rôle | Règle |
 |---|---|---|
 | `PrimaryButton` | Action principale | Un seul par écran ou par carte ; affiche l'attente |
-| `BottomActionBar` | Garde l'action sous le pouce | Formulaires |
+| `SkyHeader` | Ciel, titre, retour et action de l'écran | Défile avec la page ; le texte suit la couleur du ciel |
+| `FloatingNavBar` | Cinq destinations | Entrée active : pastille blanche et texte gras |
+| `BottomActionBar` | Garde l'action sous le pouce | Premier lancement |
 | `Notice` | Information, attention, erreur | Icône + texte ; les erreurs sont annoncées à TalkBack |
 | `StatusBadge` | État court | Toujours une icône et un mot |
 | `ChoiceTile` | Réglage | Ouvre une feuille, lisible à 200 % |
-| `DayBand` | Avancement du jour | Une case par prise : coche, point d'exclamation ou vide |
+| `DayBand` | Avancement du jour | Un segment par prise : plein (pris), hachuré (oublié) ou vide, avec une phrase au-dessus |
 | `confirmDestructive` | Suppression | Nomme ce qui disparaît |
-
-La bande du jour reprend l'idée des rayures d'un pagne tissé : la journée se lit d'un regard.
 
 ## 4. Architecture de l'information
 

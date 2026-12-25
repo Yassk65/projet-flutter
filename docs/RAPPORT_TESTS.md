@@ -1,6 +1,6 @@
 # SANTÉ+ FASO — Rapport de tests
 
-Exécution du 24/12/2026, branche `jordy`, Flutter 3.50.4 / Dart 3.14.4, Windows 11.
+Exécution du 25/12/2026, après la refonte « Lumière du jour », branche `jordy`, Flutter 3.50.4 / Dart 3.14.4, Windows 11.
 
 ## 1. Synthèse
 
@@ -8,8 +8,8 @@ Exécution du 24/12/2026, branche `jordy`, Flutter 3.50.4 / Dart 3.14.4, Windows
 |---|---|---|
 | Analyse statique (`flutter analyze`) | — | ✅ Aucun problème |
 | Unitaires et repositories (Flutter) | 39 | ✅ 39 réussis |
-| Contraste des thèmes | 4 | ✅ 4 réussis |
-| Widgets | 29 | ✅ 29 réussis |
+| Contraste des thèmes et du ciel | 5 | ✅ 5 réussis |
+| Widgets | 32 | ✅ 32 réussis |
 | Parcours complet, exécuté sur PC | 1 | ✅ Réussi |
 | Parcours complet sur appareil (`integration_test`) | 1 | ⏳ Écrit, à exécuter |
 | Backend (`pytest`) | 4 | ✅ 4 réussis |
@@ -39,7 +39,7 @@ Les tests n'utilisent jamais le réseau : l'API, Overpass, le GPS et les notific
 | `step4_prescriptions_and_consent_test.dart` | 2 | Consentement, aucun rappel créé avant validation humaine |
 | `step5_care_map_test.dart` | 5 | Lecture du JSON Overpass, cache hors ligne, serveurs saturés, réseau coupé, réponse incomplète |
 | `step6_export_and_wipe_test.dart` | 1 | Export JSON sans secret, PDF valide |
-| `theme_contraste_test.dart` | 4 | Contraste d'au moins 4,5:1 (clair, sombre) et 7:1 (plein soleil) |
+| `theme_contraste_test.dart` | 5 | Contraste d'au moins 4,5:1 (clair, sombre) et 7:1 (plein soleil) ; texte sur le ciel à chaque heure |
 | `backend_api_client_test.dart` | 13 | Lecture du JSON de l'API, session, jeton expiré, erreurs 401 à 504, réseau coupé |
 
 ### 3.2 Widgets
@@ -50,7 +50,7 @@ Les tests n'utilisent jamais le réseau : l'API, Overpass, le GPS et les notific
 | `cas_limites_test.dart` | 9 | Mauvais PIN, tension impossible, carte hors ligne, vide, permission refusée, GPS désactivé, serveur injoignable |
 | `ergonomie_test.dart` | 6 | Mode plein soleil, annulation d'une prise, forme obligatoire après un scan, délais écrits, prises simultanées, axe du graphique |
 | `texte_agrandi_test.dart` | 3 | 18 écrans remplis de données, texte à 200 %, en 320×568, 360×800 et 740×360 : rien n'est coupé |
-| `accessibilite_test.dart` | 3 | Mêmes écrans et verrouillage, dans les 3 thèmes : cibles d'au moins 48 dp, étiquettes pour TalkBack, contraste affiché (sauf sur le fond de carte) |
+| `accessibilite_test.dart` | 6 | Mêmes écrans et verrouillage, dans les 3 thèmes et à 4 heures du jour : cibles d'au moins 48 dp, étiquettes pour TalkBack, contraste affiché (sauf sur le fond de carte ; la barre du bas est vérifiée par calcul) |
 
 `tool/captures_test.dart` n'est pas un test : il génère les images de `docs/captures/`.
 
@@ -82,6 +82,7 @@ Le même scénario existe dans `integration_test/` pour un appareil Android. Mê
 | B10 | Aucun lieu sur la carte quand le serveur Overpass est saturé (constaté sur téléphone) | Trois serveurs essayés à tour de rôle, avec pauses, et bouton « Réessayer » | Oui, dédié |
 | B11 | Liste limitée à 120 lieux : 53 sur 173 manquaient à Ouagadougou | Limite portée à 600 | Essai réel |
 | B12 | « 0 lieu (enregistrés) » et « Aucun lieu trouvé » affichés après un échec réseau | « Lieux non chargés » | Oui, dédié |
+| B13 | Glycémie écrite avec un point (« 1.15 g/L ») | Virgule partout, export compris | Oui, dédié |
 
 Les tests dédiés à B3 et B4 échouent sur l'ancienne version et réussissent après correction.
 
