@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/router/app_router.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 
 import '../test/flutter_test_config.dart' as config;
 import '../test/support/donnees_demo.dart';
@@ -14,6 +15,11 @@ import '../test/support/test_app.dart';
 /// Génère les images de `docs/captures/` à partir des vrais écrans, avec des
 /// données fictives :
 ///   flutter test tool/captures_test.dart --update-goldens
+void repaintAll(RenderObject object) {
+  object.markNeedsPaint();
+  object.visitChildren(repaintAll);
+}
+
 void main() => config.testExecutable(() async {
   final root = Platform.environment['FLUTTER_ROOT'];
   final icons = File(
@@ -23,16 +29,40 @@ void main() => config.testExecutable(() async {
     ..addFont(icons.readAsBytes().then(ByteData.sublistView));
   await loader.load();
 
-  setUp(mockPlatformChannels);
+  setUp(() {
+    mockPlatformChannels();
+    // Ciel de midi, comme sur les maquettes.
+    SkyTones.clock = () => DateTime(2026, 12, 25, 12, 18);
+  });
+
+  Future<void> snap(WidgetTester tester, String name) async {
+    // Les tests remplacent les ombres par des aplats : ici, on veut les vraies.
+    debugDisableShadows = false;
+    await tester.pump(const Duration(milliseconds: 20));
+    for (final e in find.byType(MaterialApp).evaluate()) {
+      e.renderObject?.visitChildren(repaintAll);
+    }
+    await tester.pump();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('../../docs/captures/$name.png'),
+    );
+    debugDisableShadows = true;
+  }
 
   Future<void> capture(
     WidgetTester tester,
     String theme,
     Size size,
-    Map<String, (String, String)> shots,
-  ) async {
+    Map<String, (String, String)> shots, {
+    double textScale = 1,
+  }) async {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     tester.view.devicePixelRatio = 2;
     tester.view.physicalSize = size * 2;
+    tester.view.padding = const FakeViewPadding(top: 56);
+    tester.view.viewPadding = const FakeViewPadding(top: 56);
     addTearDown(tester.view.reset);
     final app = await pumpTestApp(
       tester,
@@ -40,25 +70,25 @@ void main() => config.testExecutable(() async {
       overpass: FakeOverpass(pois: demoPois),
       backend: DemoBackend(),
     );
+    if (shots.keys.first == 'verrouillage') {
+      await pumpUntilFound(tester, find.text('Code PIN'));
+      await tester.pump(const Duration(seconds: 1));
+      return snap(tester, 'verrouillage');
+    }
     await unlock(tester);
     final scanId = await remplirDonnees(tester, app);
     final GoRouter router = app.container.read(appRouterProvider);
     for (final MapEntry(key: name, value: (route, text)) in shots.entries) {
       router.go(route.replaceAll('{scan}', scanId));
       await pumpUntilFound(tester, find.textContaining(text));
-      if (route.contains('review')) {
-        await tester.runAsync(
-          () => precacheImage(
-            tester.widget<Image>(find.byType(Image).first).image,
-            tester.element(find.byType(Image).first),
-          ),
-        );
-      }
+      await tester.pump();
+      await tester.runAsync(() async {
+        for (final e in find.byType(Image).evaluate().toList()) {
+          await precacheImage((e.widget as Image).image, e);
+        }
+      });
       await tester.pump(const Duration(seconds: 1));
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile('../../docs/captures/$name.png'),
-      );
+      await snap(tester, name);
     }
   }
 
@@ -78,6 +108,10 @@ void main() => config.testExecutable(() async {
       'carte': ('/map', 'Pharmacies'),
       'scan': ('/scan', 'Relire et valider'),
       'relecture': ('/scan/review/{scan}', 'Comparez chaque'),
+      'batterie': ('/battery-guide', 'Pourquoi certains'),
+      'profil': ('/profile/edit', 'Maladies suivies'),
+      'ressources': ('/medical-references', 'Source'),
+      'mentions': ('/legal', 'Projet éducatif'),
     }),
   );
   testWidgets(
@@ -100,4 +134,38 @@ void main() => config.testExecutable(() async {
       'aujourdhui_tablette': ('/today', 'Prises du jour'),
     }),
   );
+  testWidgets('nuit', (t) {
+    SkyTones.clock = () => DateTime(2026, 12, 25, 21);
+    return capture(t, 'light', phone, {
+      'aujourdhui_nuit': ('/today', 'Prises du jour'),
+      'scan_nuit': ('/scan', 'Relire et valider'),
+    });
+  });
+  testWidgets(
+    'texte à 200 %',
+    (t) => capture(t, 'light', phone, {
+      'aujourdhui_texte_200': ('/today', 'Prochaine prise'),
+      'carnet_texte_200': ('/health-log', 'Dernière mesure'),
+    }, textScale: 2),
+  );
+  testWidgets(
+    'verrouillage',
+    (t) => capture(t, 'light', phone, {'verrouillage': ('', '')}),
+  );
+  testWidgets('premier lancement', (tester) async {
+    tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = phone * 2;
+    tester.view.padding = const FakeViewPadding(top: 56);
+    tester.view.viewPadding = const FakeViewPadding(top: 56);
+    addTearDown(tester.view.reset);
+    await pumpTestApp(tester, withProfile: false);
+    await pumpUntilFound(tester, find.text('Continuer'));
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate().toList()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    await tester.pump(const Duration(seconds: 1));
+    await snap(tester, 'premier_lancement');
+  });
 });

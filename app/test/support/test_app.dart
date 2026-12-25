@@ -204,7 +204,11 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) =>
       200,
       scrollable: find
           .byWidgetPredicate(
-            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            // Un champ de plusieurs lignes contient aussi un défilement, exclu ici.
+            (w) =>
+                w is Scrollable &&
+                w.axisDirection == AxisDirection.down &&
+                !w.excludeFromSemantics,
           )
           .last,
     );

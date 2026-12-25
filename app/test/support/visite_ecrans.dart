@@ -13,7 +13,7 @@ Map<String, String> _screens(String scanId) => {
   '/health-log': 'Dernière mesure',
   '/map': 'Pharmacies',
   '/more': 'Préférences',
-  '/medications/new': 'Horaires de prise',
+  '/medications/new': 'Nom du médicament',
   '/medications/history': 'Metformine',
   '/health-log/new': 'Nouvelle mesure',
   '/health-log/new?type=blood_glucose': 'Moment de la mesure',

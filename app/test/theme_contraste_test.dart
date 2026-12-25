@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 
 /// Rapport de contraste WCAG entre deux couleurs (de 1 à 21).
 double contrast(Color a, Color b) {
@@ -39,6 +40,15 @@ void main() {
         'danger': (s.onErrorContainer, s.errorContainer),
         'erreur / fond': (s.error, s.surface),
         'bouton supprimer': (s.onError, s.error),
+        'texte / page': (s.onSurface, theme.scaffoldBackgroundColor),
+        'texte secondaire / page': (
+          s.onSurfaceVariant,
+          theme.scaffoldBackgroundColor,
+        ),
+        'texte secondaire / gris': (s.onSurfaceVariant, s.primaryContainer),
+        'barre du bas, inactif': (t.onNavBarMuted, t.navBar),
+        'barre du bas, actif': (Colors.white, t.navBar),
+        'bouton du ciel': (s.onSurface, t.skyButton),
         'réussite': (t.onSuccessContainer, t.successContainer),
       };
       for (final e in texts.entries) {
@@ -52,13 +62,40 @@ void main() {
       // Contours de champs, icônes et bande du jour : 3:1.
       final graphics = {
         'contour de champ': (s.outline, card),
+        'contour sur la page': (s.outline, theme.scaffoldBackgroundColor),
         'prise validée': (t.success, s.surface),
-        'courbe diastolique': (s.secondary, card),
+        'courbe diastolique': (s.onSurfaceVariant, card),
       };
       for (final e in graphics.entries) {
         final ratio = contrast(e.value.$1, e.value.$2);
         expect(ratio, greaterThanOrEqualTo(3), reason: '${e.key} : $ratio');
       }
     });
+  }
+
+  test('le texte reste lisible sur le ciel à chaque moment du jour', () {
+    for (var hour = 0; hour < 24; hour++) {
+      _expectReadable(SkyTones.atHour(hour), '$hour h');
+    }
+    _expectReadable(SkyTones.darkTheme, 'thème sombre');
+    _expectReadable(SkyTones.sun, 'plein soleil');
+  });
+}
+
+/// Le halo éclaircit le ciel : on vérifie les deux couleurs du dégradé, avec
+/// et sans lui.
+void _expectReadable(SkyTones sky, String reason) {
+  for (final base in [sky.top, sky.bottom]) {
+    final lit = Color.alphaBlend(
+      Colors.white.withValues(alpha: sky.halo),
+      base,
+    );
+    for (final background in [base, lit]) {
+      expect(
+        contrast(sky.ink, background),
+        greaterThanOrEqualTo(4.5),
+        reason: reason,
+      );
+    }
   }
 }

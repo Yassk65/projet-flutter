@@ -12,7 +12,7 @@ Future<void> parcoursNouveauPatient(WidgetTester tester) async {
   Future<void> next() => tapVisible(tester, find.text('Continuer'));
 
   // 1. Premier lancement : la mention médicale est obligatoire.
-  await pumpUntilFound(tester, find.text('Bienvenue sur SANTÉ+ FASO'));
+  await pumpUntilFound(tester, find.textContaining('Bienvenue sur'));
   await next();
   await pumpUntilFound(tester, find.byType(CheckboxListTile));
   await next();
@@ -30,7 +30,7 @@ Future<void> parcoursNouveauPatient(WidgetTester tester) async {
   await next();
 
   // 3. Biométrie facultative, puis 4. profil.
-  await pumpUntilFound(tester, find.byIcon(Icons.fingerprint));
+  await pumpUntilFound(tester, find.text('Déverrouillage par biométrie'));
   await next();
   await pumpUntilFound(tester, field('Nom ou prénom'));
   await tester.enterText(field('Nom ou prénom'), 'Awa');
@@ -58,6 +58,9 @@ Future<void> parcoursNouveauPatient(WidgetTester tester) async {
   await pumpUntilFound(tester, find.textContaining('Metformine'));
 
   // 8. Mesure de tension dans le carnet.
+  // Le message « enregistré » (4 s) couvrirait le bouton du bas de page.
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pump(const Duration(seconds: 1));
   await tapVisible(tester, find.text('Carnet'));
   await pumpUntilFound(tester, find.text('Aucune mesure sur cette période'));
   await tapVisible(tester, find.text('Ajouter une mesure'));

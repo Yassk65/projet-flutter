@@ -6,10 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Chargé automatiquement avant chaque fichier de test.
 ///
-/// Utilise la vraie police Roboto du SDK : la police de test par défaut est
+/// Charge Outfit, la police de l'app, et Roboto (repli sur Android) : la police de test par défaut est
 /// beaucoup plus large et signalerait de faux débordements.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final outfit = FontLoader('Outfit');
+  for (final weight in ['Regular', 'Bold']) {
+    outfit.addFont(
+      File('assets/fonts/Outfit-$weight.ttf')
+          .readAsBytes()
+          .then(ByteData.sublistView),
+    );
+  }
+  await outfit.load();
   // Seuls des clients simulés sont utilisés : aucun test ne dépend du réseau.
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root != null) {
@@ -22,9 +31,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     for (final family in ['Roboto', 'FlutterTest']) {
       final loader = FontLoader(family);
       for (final file in fonts) {
-        loader.addFont(
-          file.readAsBytes().then((b) => ByteData.sublistView(b)),
-        );
+        loader.addFont(file.readAsBytes().then((b) => ByteData.sublistView(b)));
       }
       await loader.load();
     }

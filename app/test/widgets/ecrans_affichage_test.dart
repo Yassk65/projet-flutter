@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/router/app_router.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 
 import '../support/mock_channels.dart';
 import '../support/test_app.dart';
@@ -13,7 +14,7 @@ const _screens = {
   '/health-log': 'Aucune mesure sur cette période',
   '/map': 'Pharmacies',
   '/more': 'Préférences',
-  '/medications/new': 'Horaires de prise',
+  '/medications/new': 'Nom du médicament',
   '/medications/history': 'Historique',
   '/health-log/new': 'Nouvelle mesure',
   '/scan': 'Aucune ordonnance scannée',
@@ -82,7 +83,7 @@ void main() {
     await pumpTestApp(tester);
     await unlock(tester);
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(FloatingNavBar), findsNothing);
 
     await tapVisible(tester, find.text('Carnet'));
     await pumpUntilFound(tester, find.text('Aucune mesure sur cette période'));
@@ -92,7 +93,7 @@ void main() {
     usePhoneSize(tester);
     await pumpTestApp(tester);
     await unlock(tester);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(FloatingNavBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
   });
 
