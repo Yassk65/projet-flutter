@@ -1,0 +1,807 @@
+% Rapport de projet SANTÉ+ FASO
+% Compilation : pdflatex rapport.tex (deux ou trois fois), ou latexmk -pdf rapport.tex
+\documentclass[11pt,a4paper]{report}
+
+% ---------------------------------------------------------------------------
+% À personnaliser : une valeur vide n'apparaît pas sur la page de garde.
+% ---------------------------------------------------------------------------
+\newcommand{\encadrant}{}        % ex. : M. Prénom NOM
+\newcommand{\filiere}{}          % ex. : Licence 3, Génie informatique
+\newcommand{\module}{}           % ex. : Développement mobile
+\newcommand{\annee}{2026 -- 2027}
+\newcommand{\dateRapport}{Décembre 2026}
+
+\usepackage{iftex}
+\ifpdftex
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}          % XeLaTeX, LuaLaTeX ou Tectonic
+\fi
+\usepackage[french]{babel}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{graphicx}
+\graphicspath{{images/}}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,longtable,array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{babel,arrows.meta,positioning,shapes.geometric,shapes.multipart,fit,backgrounds,calc}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+\usepackage{xurl}
+\emergencystretch=2em
+
+\title{SANTÉ+ FASO : rapport de projet}
+\author{OUEDRAOGO Yassine, SOMALO Jordy, SEGDA Sadia}
+
+% --- Couleurs de l'application ---
+\definecolor{soin}{HTML}{0A6656}
+\definecolor{menthe}{HTML}{DDF1EC}
+\definecolor{corail}{HTML}{D9623F}
+\definecolor{corailclair}{HTML}{FFE1D6}
+\definecolor{soleil}{HTML}{FFEDC2}
+\definecolor{lilas}{HTML}{E9E3FC}
+\definecolor{ciel}{HTML}{DAECFA}
+\definecolor{creme}{HTML}{FDF7EF}
+\definecolor{encre}{HTML}{17292B}
+\definecolor{gris}{HTML}{52605F}
+
+% --- Titres ---
+\titleformat{\chapter}[display]
+  {\normalfont\sffamily\bfseries\color{soin}}
+  {\large\MakeUppercase{\chaptertitlename}~\thechapter}{4pt}
+  {\Huge}[\vspace{4pt}{\color{corail}\titlerule[2pt]}]
+\titleformat{name=\chapter,numberless}
+  {\normalfont\sffamily\bfseries\color{soin}\Huge}{}{0pt}{}
+  [\vspace{4pt}{\color{corail}\titlerule[2pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{22pt}
+\titleformat{\section}{\normalfont\sffamily\Large\bfseries\color{soin}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalfont\sffamily\large\bfseries\color{encre}}{\thesubsection}{0.7em}{}
+
+% --- En-têtes et pieds de page ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{gris}SANTÉ+ FASO}
+\fancyhead[R]{\small\sffamily\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\sffamily\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+
+\captionsetup{font=small,labelfont={bf,color=soin}}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\entete}[1]{\textbf{\color{white}#1}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{creme},frame=single,
+  rulecolor=\color{soin!40},breaklines=true,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,xleftmargin=6pt,xrightmargin=6pt,aboveskip=10pt,belowskip=10pt}
+
+\newtcolorbox{encadre}[2][soin]{enhanced,breakable,colback=#1!6,colframe=#1,
+  boxrule=0pt,leftrule=4pt,arc=2pt,fonttitle=\sffamily\bfseries,
+  coltitle=#1,colbacktitle=#1!6,title={#2},toptitle=6pt,bottom=6pt}
+
+% Capture d'écran dans un cadre de téléphone : \ecran[largeur]{fichier}
+\newcommand{\ecran}[2][0.225\textwidth]{%
+  \begin{tikzpicture}[baseline=(i.north)]
+    \node[inner sep=0] (i) {\phantom{\includegraphics[width=#1]{#2}}};
+    \begin{scope}
+      \clip[rounded corners=9pt] (i.south west) rectangle (i.north east);
+      \node[inner sep=0] at (i) {\includegraphics[width=#1]{#2}};
+    \end{scope}
+    \draw[rounded corners=9pt,line width=1.4pt,encre] (i.south west) rectangle (i.north east);
+  \end{tikzpicture}}
+
+\renewcommand{\lstlistingname}{Extrait}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+
+% ===========================================================================
+% Page de garde
+% ===========================================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[white] (current page.south west) rectangle (current page.north east);
+  \fill[menthe] (current page.south west) rectangle ([yshift=8.6cm]current page.south east);
+  \fill[menthe] ([yshift=8.6cm]current page.south west)
+    .. controls ([xshift=6cm,yshift=11cm]current page.south west)
+    and ([xshift=-7cm,yshift=7.2cm]current page.south east)
+    .. ([yshift=9.4cm]current page.south east)
+    -- ([yshift=8.5cm]current page.south east)
+    -- ([yshift=8.5cm]current page.south west) -- cycle;
+  \fill[corail] (current page.north west) rectangle ([yshift=-5mm]current page.north east);
+  \node[anchor=south,inner sep=0] at ([yshift=16mm]current page.south)
+    {\includegraphics[width=10cm]{famille}};
+  \fill[soin] (current page.south west) rectangle ([yshift=16mm]current page.south east);
+  \node[white,font=\sffamily\large] at ([yshift=8mm]current page.south)
+    {Année académique \annee \quad\textbullet\quad \dateRapport};
+\end{tikzpicture}
+\centering
+\vspace*{-6mm}
+\includegraphics[width=9.5cm]{logo-2ie}
+
+\vspace{11mm}
+{\sffamily\large\color{gris}\MakeUppercase{Rapport de projet}\par}
+\vspace{1mm}
+{\sffamily\color{gris}Application mobile Flutter\par}
+\if\relax\detokenize\expandafter{\module}\relax\else{\sffamily\color{gris}\module\par}\fi
+\if\relax\detokenize\expandafter{\filiere}\relax\else{\sffamily\color{gris}\filiere\par}\fi
+
+\vspace{7mm}
+{\sffamily\bfseries\fontsize{40}{46}\selectfont\color{soin}SANTÉ+ FASO\par}
+\vspace{3mm}
+{\color{corail}\rule{5cm}{2pt}\par}
+\vspace{4mm}
+{\sffamily\Large\color{encre}L'accompagnement quotidien et hors ligne\\[2pt]
+des patients chroniques au Burkina Faso\par}
+
+\vspace{10mm}
+{\sffamily\color{gris}Présenté par\par}
+\vspace{2mm}
+{\sffamily\bfseries\large\color{encre}
+OUEDRAOGO Yassine\\[3pt]
+SOMALO Jordy\\[3pt]
+SEGDA Sadia\par}
+\if\relax\detokenize\expandafter{\encadrant}\relax\else
+\vspace{5mm}{\sffamily\color{gris}Encadré par \textbf{\color{encre}\encadrant}\par}\fi
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\setcounter{page}{2}
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+\markboth{Résumé}{}
+
+SANTÉ+ FASO est une application mobile destinée aux personnes qui vivent avec une maladie chronique au Burkina Faso (diabète, hypertension artérielle, drépanocytose, paludisme récurrent), à leurs familles et à leurs aidants. Elle rappelle les prises de médicaments, tient un carnet de suivi, aide à saisir une ordonnance à partir d'une photo et localise les centres de santé et les pharmacies.
+
+Trois principes ont guidé le projet. L'application fonctionne d'abord \textbf{hors ligne} : les rappels et le carnet n'ont besoin ni d'internet, ni d'un compte. Elle est \textbf{prudente} : elle explique et rappelle, mais ne pose aucun diagnostic et ne modifie jamais un traitement. Elle est \textbf{protectrice} : les données de santé sont chiffrées sur le téléphone, et une ordonnance n'en sort qu'avec l'accord du patient.
+
+L'application est développée avec Flutter, avec une base locale chiffrée. Un serveur FastAPI, utile uniquement pour l'analyse des ordonnances, complète l'ensemble. À ce jour, 87~tests automatisés de l'application et 4~tests du serveur réussissent. Les essais sur téléphone réel et avec de vrais utilisateurs restent à mener.
+
+\medskip
+\noindent\textbf{Mots-clés :} santé mobile, maladies chroniques, observance, hors ligne, Flutter, confidentialité, Burkina Faso.
+
+\tableofcontents
+\listoffigures
+
+\chapter*{Sigles et abréviations}
+\addcontentsline{toc}{chapter}{Sigles et abréviations}
+\markboth{Sigles et abréviations}{}
+
+\noindent\begin{tabularx}{\textwidth}{@{}>{\bfseries}l Y@{}}
+\toprule
+2iE & Institut International d'Ingénierie de l'Eau et de l'Environnement\\
+AES-GCM & \emph{Advanced Encryption Standard, Galois/Counter Mode} : chiffrement qui détecte aussi les altérations\\
+API & \emph{Application Programming Interface} : interface de programmation\\
+GPS & \emph{Global Positioning System}\\
+IA & Intelligence artificielle\\
+JSON & \emph{JavaScript Object Notation}\\
+JWT & \emph{JSON Web Token} : jeton de session signé\\
+OMS & Organisation mondiale de la santé\\
+OSM & OpenStreetMap\\
+PIN & \emph{Personal Identification Number} : code personnel\\
+WCAG & \emph{Web Content Accessibility Guidelines} : règles d'accessibilité\\
+\bottomrule
+\end{tabularx}
+
+% ===========================================================================
+\chapter{Introduction}
+\pagenumbering{arabic}
+
+\section{Contexte}
+
+Une maladie chronique se soigne tous les jours, souvent toute la vie. Le patient doit prendre ses médicaments à heure fixe, surveiller sa tension ou sa glycémie, et rapporter ces informations au médecin lors de consultations parfois espacées. L'essentiel de ce suivi repose sur sa mémoire et sur celle de ses proches.
+
+Au Burkina Faso, un outil numérique doit en plus tenir compte de réalités concrètes :
+\begin{itemize}[nosep]
+  \item une connexion internet absente, lente ou coûteuse ;
+  \item des téléphones d'entrée de gamme, dont l'économie de batterie bloque parfois les notifications ;
+  \item une lecture en plein soleil, au marché ou au champ ;
+  \item des utilisateurs dont la vue est fatiguée ou qui sont peu habitués aux applications ;
+  \item un téléphone parfois partagé dans la famille, ce qui expose des informations intimes.
+\end{itemize}
+
+\section{Problématique}
+
+\begin{encadre}{Question centrale}
+Comment aider un patient chronique à suivre son traitement chaque jour, même sans internet, sans jamais se substituer au soignant et sans exposer ses données de santé ?
+\end{encadre}
+
+\section{Objectifs}
+
+\begin{enumerate}[nosep]
+  \item Rappeler chaque prise de médicament à l'heure, sans réseau.
+  \item Conserver un carnet de mesures clair, à montrer au médecin.
+  \item Faciliter la saisie d'une ordonnance, avec une vérification humaine obligatoire.
+  \item Orienter vers un centre de santé ou une pharmacie.
+  \item Garantir au patient la maîtrise de ses données.
+  \item Proposer une interface rassurante, lisible et accessible.
+\end{enumerate}
+
+\section{Organisation du rapport}
+
+Le chapitre~\ref{ch:presentation} présente l'application du point de vue de l'utilisateur. Le chapitre~\ref{ch:analyse} décrit les besoins et le chapitre~\ref{ch:interface} la conception de l'interface. Les chapitres~\ref{ch:architecture} et~\ref{ch:securite} détaillent la réalisation technique et la sécurité. Le chapitre~\ref{ch:tests} rend compte des tests, puis le chapitre~\ref{ch:bilan} dresse le bilan et les perspectives.
+
+% ===========================================================================
+\chapter{Présentation de l'application}
+\label{ch:presentation}
+
+\section{SANTÉ+ FASO en bref}
+
+\noindent\begin{minipage}{0.2\textwidth}
+\begin{tikzpicture}
+  \clip[rounded corners=14pt] (0,0) rectangle (2.9,2.9);
+  \node[inner sep=0] at (1.45,1.45) {\includegraphics[width=2.9cm]{icone}};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.77\textwidth}
+L'icône résume l'intention du projet : \textbf{un cœur à l'abri dans une maison}. L'application doit être un endroit sûr, familial et soignant. Son slogan, «~Votre santé, en famille~», rappelle que la maladie chronique se vit rarement seul.
+\end{minipage}
+
+\medskip
+L'application s'adresse à deux publics :
+\begin{itemize}[nosep]
+  \item \textbf{le patient}, qui doit savoir tout de suite quoi prendre et à quelle heure ;
+  \item \textbf{l'aidant}, enfant ou conjoint, qui saisit le traitement et prépare les consultations.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{P{3.6cm} Y >{\centering\arraybackslash}p{2.6cm}}
+\rowcolor{soin}\entete{Fonction} & \entete{Ce qu'elle apporte} & \entete{Sans internet}\\
+Rappels de prise & Notification discrète à l'heure, réponse en une touche & Oui\\
+\rowcolor{creme}Carnet de suivi & Tension, glycémie, symptômes, courbes & Oui\\
+Scan d'ordonnance & Photo lue par une IA, puis vérifiée par le patient & Photo seulement\\
+\rowcolor{creme}Carte des soins & Centres de santé et pharmacies proches & Lieux déjà consultés\\
+Proche à appeler & Personne de confiance jointe d'une touche & Réseau téléphonique\\
+\rowcolor{creme}Export & Carnet en PDF, copie complète en JSON & Oui\\
+\end{tabularx}
+\caption{Fonctions principales et besoin de connexion}
+\end{table}
+
+\section{Ouverture et premier lancement}
+
+Au démarrage, le logo bat comme un cœur, le fond vert se referme en médaillon et la famille apparaît. L'animation dure 2,8~secondes ; une touche suffit pour la passer. Au tout premier lancement, quatre pages illustrées présentent l'application (figure~\ref{fig:ouverture}).
+
+\begin{figure}[!htb]
+\centering
+\ecran{ouverture_2}\hfill\ecran{ouverture_4}\hfill\ecran{premier_lancement}\hfill\ecran{bienvenue_4}
+\caption{Ouverture animée et pages de bienvenue}
+\label{fig:ouverture}
+\end{figure}
+
+Viennent ensuite cinq étapes courtes : la mention de sécurité médicale, à accepter obligatoirement, le code PIN, la biométrie facultative, le profil du patient et l'autorisation des notifications.
+
+\section{Aujourd'hui : l'écran d'accueil}
+
+L'accueil répond d'abord à une seule question : \emph{que dois-je prendre, et quand ?} L'heure de la prochaine prise est l'élément le plus grand de l'écran. Le patient répond «~Pris~», «~Non pris~» ou «~Reporter~» (10, 30 ou 60~minutes), et peut annuler une réponse donnée par erreur.
+
+\begin{figure}[H]
+\centering
+\ecran[0.27\textwidth]{aujourdhui}\hspace{8mm}\ecran[0.27\textwidth]{aujourdhui_suite}\hspace{8mm}\ecran[0.27\textwidth]{medicaments}
+\caption{Accueil, suite de l'accueil et liste des médicaments}
+\label{fig:aujourdhui}
+\end{figure}
+
+Plus bas se trouvent trois raccourcis, l'avancement de la journée, les prises le long d'un fil et une carte pour appeler un proche. Une prise sans réponse devient «~Oublié~» après un délai réglable, de deux heures par défaut. L'application affiche alors un conseil de prudence : ne jamais doubler la dose suivante sans avis médical.
+
+\section{Médicaments et rappels}
+
+Chaque médicament possède un nom, un dosage, une forme et un ou plusieurs horaires. La prise peut être quotidienne, limitée à certains jours de la semaine ou espacée de plusieurs jours. Les rappels sont programmés sur le téléphone lui-même. Ils sont prévus pour être rétablis après un redémarrage, et n'affichent jamais le nom du médicament sur l'écran verrouillé.
+
+Certains constructeurs coupent les applications en arrière-plan pour économiser la batterie. Un guide intégré explique le réglage à faire selon la marque (Tecno, Infinix, itel, Xiaomi, Samsung).
+
+\section{Carnet de suivi}
+
+Le patient note sa tension, sa glycémie ou un symptôme. La glycémie se saisit en g/L, mg/dL ou mmol/L selon le lecteur utilisé. Les courbes couvrent 7, 30 ou 90~jours. Le carnet refuse les valeurs impossibles, par exemple une tension 70/120, mais \textbf{n'interprète jamais} une mesure : ce rôle revient au soignant.
+
+\begin{figure}[H]
+\centering
+\ecran[0.27\textwidth]{carnet}\hspace{8mm}\ecran[0.27\textwidth]{nouvelle_mesure}\hspace{8mm}\ecran[0.27\textwidth]{carte}
+\caption[Carnet de suivi, nouvelle mesure et carte des soins]{Carnet de suivi, nouvelle mesure et carte des soins. Le fond de carte est vide, car les captures sont produites sans réseau.}
+\label{fig:carnet}
+\end{figure}
+
+\section{Carte des soins}
+
+La carte affiche les centres de santé et les pharmacies autour du patient ou d'une ville du Burkina Faso, à partir des données d'OpenStreetMap. Pour chaque lieu, l'application propose l'itinéraire et, si le numéro est connu, l'appel. Elle précise qu'elle \textbf{ne connaît pas les pharmacies de garde}, afin de ne pas envoyer un malade devant une porte fermée.
+
+\section{Scan d'ordonnance}
+
+Le patient photographie son ordonnance. La photo est chiffrée immédiatement et peut attendre le retour du réseau. Après un accord explicite, elle est envoyée au serveur, qui la fait lire par une IA. Le résultat n'est qu'une \textbf{proposition} : le patient compare chaque champ à sa photo, corrige, puis valide. Aucun rappel n'est créé avant cette validation.
+
+\begin{figure}[H]
+\centering
+\ecran{scan}\hfill\ecran{relecture}\hfill\ecran{consentements}\hfill\ecran{plus}
+\caption{Scan, relecture, consentements et espace personnel}
+\label{fig:scan}
+\end{figure}
+
+\section{Mon espace}
+
+Cet écran regroupe le profil, l'export du carnet en PDF pour le médecin, les préférences, les consentements, les ressources officielles de l'OMS et la suppression de toutes les données, sur le téléphone comme sur le serveur.
+
+% ===========================================================================
+\chapter{Analyse des besoins}
+\label{ch:analyse}
+
+\section{Récits utilisateurs}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l P{2.1cm} Y P{4.1cm} l}
+\rowcolor{soin}\entete{N°} & \entete{En tant que} & \entete{Je veux} & \entete{Afin de} & \entete{Priorité}\\
+1 & patient & un rappel à chaque prise, même sans réseau & ne pas oublier mon traitement & Haute\\
+\rowcolor{creme}2 & patient & marquer une prise prise, reportée ou non prise & suivre mon observance & Haute\\
+3 & patient & adapter mes horaires & garder un traitement compatible avec ma vie & Haute\\
+\rowcolor{creme}4 & patient & noter tension, glycémie et symptômes & les montrer à mon médecin & Haute\\
+5 & patient & trouver un lieu de soins proche & me soigner rapidement & Haute\\
+\rowcolor{creme}6 & patient & photographier une ordonnance et la relire & saisir mes médicaments plus vite & Moyenne\\
+7 & patient & verrouiller l'application & protéger mes données & Haute\\
+\rowcolor{creme}8 & aidant & exporter le carnet en PDF & le remettre à un soignant & Moyenne\\
+9 & utilisateur & supprimer toutes mes données & rester maître de ma vie privée & Haute\\
+\end{tabularx}
+\caption{Récits utilisateurs et priorités}
+\end{table}
+
+\section{Cas d'utilisation}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.86,transform shape,font=\sffamily\small,
+  uc/.style={ellipse,draw=soin,fill=menthe,minimum width=5.4cm,minimum height=9mm,inner sep=1pt},
+  ext/.style={rectangle,rounded corners,draw=corail,fill=corailclair,minimum width=3.5cm,minimum height=8mm,align=center},
+  dep/.style={-{Stealth},dashed,gris}]
+  \node[uc] (a) at (0,0) {Gérer ses médicaments};
+  \node[uc] (b) at (0,-1.25) {Répondre à un rappel};
+  \node[uc] (c) at (0,-2.5) {Tenir son carnet de suivi};
+  \node[uc] (d) at (0,-3.75) {Trouver un lieu de soins};
+  \node[uc] (e) at (0,-5) {Scanner une ordonnance};
+  \node[uc] (f) at (0,-6.25) {Exporter ou supprimer ses données};
+  \begin{scope}[shift={(-5.6,-2.7)},line width=1.1pt,encre]
+    \draw (0,0.55) circle (0.24);
+    \draw (0,0.31) -- (0,-0.45) (-0.4,0.08) -- (0.4,0.08) (0,-0.45) -- (-0.33,-1) (0,-0.45) -- (0.33,-1);
+    \node[align=center] at (0,-1.45) {Patient\\ou aidant};
+  \end{scope}
+  \foreach \n in {a,b,c,d,e,f} \draw[encre] (-5.1,-2.7) -- (\n.west);
+  \node[ext] (n) at (6.7,0) {Notifications locales};
+  \node[ext] (o) at (6.7,-2.95) {GPS et OpenStreetMap};
+  \node[ext] (h) at (6.7,-4.35) {Appareil photo};
+  \node[ext] (s) at (6.7,-5.65) {Serveur SANTÉ+ FASO};
+  \draw[dep] (a.east) -- node[above,font=\sffamily\scriptsize]{déclenche} (n.west);
+  \draw[dep] (d.east) -- (o.west);
+  \draw[dep] (e.east) -- (h.west);
+  \draw[dep] (e.east) -- (s.west);
+  \begin{scope}[on background layer]
+    \node[draw=soin!50,rounded corners=8pt,fill=creme,fit=(a)(f),inner sep=9pt,label={[soin,font=\sffamily\bfseries]above:SANTÉ+ FASO}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Diagramme des cas d'utilisation}
+\end{figure}
+
+\section{Le cas du scan d'ordonnance}
+
+C'est le cas le plus sensible : une erreur de lecture pourrait conduire à une erreur de traitement. Le parcours place donc deux décisions humaines sur le chemin, l'accord avant l'envoi et la vérification avant la création du rappel.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,node distance=6mm and 6mm,
+  et/.style={rectangle,rounded corners=5pt,draw=soin,fill=menthe,align=center,minimum height=11mm,text width=2.9cm},
+  dec/.style={diamond,aspect=2.1,draw=corail,fill=corailclair,align=center,inner sep=1pt,text width=2.2cm},
+  fl/.style={-{Stealth},thick,encre}]
+  \node[et] (p) {Photo prise};
+  \node[et,right=of p] (c) {Chiffrement sur le téléphone};
+  \node[dec,right=of c] (a) {Accord du patient ?};
+  \node[et,below=14mm of a] (s) {Lecture par l'IA, image en mémoire};
+  \node[et,left=of s] (r) {Relecture face à la photo};
+  \node[dec,left=of r] (v) {Tout est vérifié ?};
+  \node[et,below=11mm of v] (k) {Rappel créé};
+  \node[et,right=11mm of a,text width=1.9cm,fill=soleil,draw=corail] (w) {Aucun envoi};
+  \draw[fl] (p) -- (c); \draw[fl] (c) -- (a);
+  \draw[fl] (a) -- node[above]{non} (w);
+  \draw[fl] (a) -- node[right]{oui} (s);
+  \draw[fl] (s) -- (r); \draw[fl] (r) -- (v);
+  \draw[fl] (v) -- node[right]{oui} (k);
+  \draw[fl] (v.north) -- ++(0,5mm) -| node[pos=0.25,above]{non, corriger} (r.north);
+\end{tikzpicture}
+\caption{Parcours d'une ordonnance, de la photo au rappel}
+\end{figure}
+
+\section{Règles de sécurité médicale}
+
+\begin{encadre}[corail]{Règles non négociables}
+\begin{itemize}[nosep,leftmargin=*]
+  \item L'application explique et rappelle. Elle ne pose aucun diagnostic, ne prescrit rien et ne modifie jamais une posologie.
+  \item Un champ illisible sur l'ordonnance reste vide et s'affiche «~À vérifier~» : rien n'est deviné.
+  \item Une fréquence ambiguë supprime tous les horaires proposés.
+  \item Toute explication produite par l'IA porte la mention «~non vérifiée~».
+  \item Aucune fiche médicale n'est rédigée par l'équipe : seuls des liens officiels de l'OMS sont proposés.
+\end{itemize}
+\end{encadre}
+
+% ===========================================================================
+\chapter{Conception de l'interface}
+\label{ch:interface}
+
+\section{Une «~maison~» pour la santé}
+
+La première version de l'interface, en noir et blanc, était lisible mais froide. La version actuelle, «~Comme à la maison~», cherche à rassurer. Une même famille et une même soignante, dessinées pour l'application et vêtues de motifs rayés inspirés du Faso Danfani, accompagnent le patient d'un écran à l'autre. Le ciel suit l'heure du téléphone : matin, midi, soir et nuit.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+  \foreach \c/\n/\r [count=\i from 0] in {soin/Vert de soin/actions,menthe/Menthe/boutons doux,corailclair/Corail/mesures,soleil/Soleil/proches,lilas/Lilas/ordonnances,ciel/Ciel/lieux de soins,creme/Crème/fond} {
+    \fill[\c,draw=gris!40,rounded corners=6pt] (\i*2.2,0) rectangle ++(1.9,1.3);
+    \node[anchor=north,align=center] at (\i*2.2+0.95,-0.08) {\textbf{\n}\\\r};
+  }
+\end{tikzpicture}
+\caption{Palette principale de l'application}
+\end{figure}
+
+\section{Navigation}
+
+Cinq destinations sont classées par fréquence d'usage : Aujourd'hui, Médicaments, Carnet, Carte et Mon espace. Chacune possède sa propre bulle. La bulle choisie se déroule et montre son nom, pendant que la précédente s'enroule en cercle. Sur tablette, la barre du bas devient un rail latéral.
+
+\section{Principes d'ergonomie}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{P{4.6cm} Y}
+\rowcolor{soin}\entete{Principe} & \entete{Application concrète}\\
+Hiérarchie visuelle & L'heure de la prochaine prise est l'élément le plus gros de l'accueil\\
+\rowcolor{creme}Loi de Fitts & Le bouton «~Pris~» occupe toute la largeur\\
+Loi de Hick & Une action visible par médicament, les autres regroupées\\
+\rowcolor{creme}Langage de l'utilisateur & «~Le plus grand chiffre du tensiomètre~» à côté de «~Systolique~»\\
+Contrôle et liberté & «~Annuler~» après chaque réponse\\
+\rowcolor{creme}Prévention des erreurs & Forme du médicament à choisir soi-même, suppression à confirmer\\
+Jamais la couleur seule & Chaque état associe une couleur, une icône et un mot\\
+\end{tabularx}
+\caption{Principes d'ergonomie appliqués}
+\end{table}
+
+\section{Accessibilité et conditions d'usage}
+
+\begin{itemize}[nosep]
+  \item \textbf{Mode plein soleil} : noir sur blanc, contours épais et luminosité maximale, activé d'une touche depuis l'accueil.
+  \item \textbf{Texte agrandi} jusqu'à 200~\%, sans contenu coupé ; les illustrations laissent alors la place aux mots.
+  \item \textbf{Contrastes} des textes vérifiés par des tests : un rapport d'au moins 4,5 dans les thèmes clair et sombre, et de 7 en plein soleil.
+  \item \textbf{Cibles tactiles} d'au moins 48~dp et étiquettes pour le lecteur d'écran TalkBack.
+  \item \textbf{Animations} réduites si le téléphone le demande.
+\end{itemize}
+
+\begin{figure}[!htb]
+\centering
+\ecran{aujourdhui_nuit}\hfill\ecran{aujourdhui_sombre}\hfill\ecran{aujourdhui_soleil}\hfill\ecran{aujourdhui_texte_200}
+\caption{Le même écran la nuit, en thème sombre, en plein soleil et avec un texte à 200~\%}
+\end{figure}
+
+% ===========================================================================
+\chapter{Architecture et réalisation}
+\label{ch:architecture}
+
+\section{Vue d'ensemble}
+
+L'application contient l'essentiel : elle fonctionne seule. Le serveur n'intervient que pour l'analyse d'une ordonnance.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,
+  b/.style={rectangle,rounded corners=5pt,draw=soin,fill=white,align=center,text width=5.3cm,minimum height=10mm},
+  srv/.style={rectangle,rounded corners=5pt,draw=corail,fill=white,align=center,text width=4cm,minimum height=10mm},
+  fl/.style={-{Stealth},thick,encre}]
+  \node[b] (ui) at (0,0) {\textbf{Présentation}\\écrans, Riverpod, go\_router};
+  \node[b] (do) at (0,-1.75) {\textbf{Domaine}\\règles métier, interfaces de dépôt};
+  \node[b] (da) at (0,-3.5) {\textbf{Données}\\dépôts, clients réseau, export};
+  \node[b,fill=soleil] (lo) at (0,-5.4) {\textbf{Téléphone}\\base chiffrée, photos chiffrées, stockage sécurisé, notifications};
+  \draw[fl] (ui) -- (do); \draw[fl] (da) -- (do); \draw[fl] (da) -- (lo);
+  \node[srv] (api) at (8.2,-1.2) {\textbf{API FastAPI}\\comptes, accords, analyse};
+  \node[srv] (sq) at (8.2,-2.85) {\textbf{SQLite}\\aucune donnée médicale};
+  \draw[fl] (api) -- (sq);
+  \node[srv,draw=gris] (osm) at (8.2,-5.4) {\textbf{OpenStreetMap}\\Overpass et fond de carte};
+  \node[srv,draw=gris] (gem) at (8.2,1.35) {\textbf{Google Gemini}\\facultatif};
+  \draw[fl] (api) -- (gem);
+  \draw[fl] (da.east) -- node[above,sloped,font=\sffamily\scriptsize]{HTTPS + JWT} (api.west);
+  \draw[fl] (da.east) -- node[below,sloped,font=\sffamily\scriptsize]{position arrondie} (osm.west);
+  \begin{scope}[on background layer]
+    \node[fill=menthe,rounded corners=8pt,fit=(ui)(lo),inner sep=9pt,label={[soin,font=\sffamily\bfseries]above:Application Flutter}] {};
+    \node[fill=corailclair,rounded corners=8pt,fit=(api)(sq),inner sep=9pt,label={[corail,font=\sffamily\bfseries,xshift=16mm]above:Serveur}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Architecture générale}
+\label{fig:architecture}
+\end{figure}
+
+\section{Organisation du code}
+
+Le code est découpé en sept fonctionnalités (\code{lock}, \code{profile}, \code{medications}, \code{health\_log}, \code{prescriptions}, \code{care\_map} et \code{settings\_export}), puis en trois couches. La présentation ne connaît que les interfaces du domaine, et le domaine ignore la base et le réseau. Ce découpage facilite la répartition du travail et permet de remplacer la base, le GPS ou le serveur par des versions simulées pendant les tests.
+
+\section{Choix techniques}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{P{2.6cm} P{3.3cm} P{3.7cm} Y}
+\rowcolor{soin}\entete{Besoin} & \entete{Retenu} & \entete{Écartés} & \entete{Raison principale}\\
+Gestion d'état & Riverpod & Provider, Bloc, GetX & Adapté aux flux de la base, facile à remplacer en test\\
+\rowcolor{creme}Navigation & go\_router & Navigator 1 et 2 & Redirection centrale pour le verrouillage\\
+Réseau & dio & http & Délais par étape, envoi de photos, erreurs typées\\
+\rowcolor{creme}Base locale & drift + sqlite3mc & shared\_preferences, hive, sqflite & Requêtes typées, relations et base chiffrée\\
+Carte & flutter\_map & --- & OpenStreetMap, sans clé d'API\\
+\rowcolor{creme}Serveur & FastAPI + SQLite & --- & Documentation automatique, déploiement léger\\
+\end{tabularx}
+\caption{Principaux choix techniques}
+\end{table}
+
+\section{Modèle de données local}
+
+La base du téléphone compte onze tables. La figure~\ref{fig:donnees} en montre les principales ; toutes les données de santé sont rattachées à un profil. S'y ajoutent les pathologies, les références OMS et le cache des lieux de soins.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize,
+  t/.style={rectangle split,rectangle split parts=2,draw=soin,rounded corners=3pt,
+    rectangle split part fill={soin,white},text width=3.5cm,align=left,inner sep=4pt},
+  l/.style={thick,encre}]
+  \newcommand{\T}[1]{\textcolor{white}{\textbf{#1}}}
+  \node[t] (pr) at (0,0) {\T{Profil}\nodepart{two}nom, année de naissance\\proche à appeler\\préférences};
+  \node[t] (me) at (5.6,0) {\T{Médicament}\nodepart{two}nom, dosage, forme\\début, fin, actif};
+  \node[t] (ho) at (11.2,0) {\T{Horaire}\nodepart{two}heure, récurrence\\quantité};
+  \node[t] (pi) at (11.2,-3.2) {\T{Prise}\nodepart{two}date prévue, état\\réponse, report};
+  \node[t] (ms) at (0,-3.2) {\T{Mesure}\nodepart{two}type, date, valeurs\\note};
+  \node[t] (or) at (5.6,-3.2) {\T{Ordonnance}\nodepart{two}photo chiffrée, état\\service de lecture};
+  \node[t] (co) at (0,-6.2) {\T{Consentement}\nodepart{two}service nommé, texte\\accord, retrait};
+  \node[t] (li) at (5.6,-6.2) {\T{Ligne d'ordonnance}\nodepart{two}champs lus\\champs validés};
+  \draw[l] (pr) -- node[above]{1 -- n} (me);
+  \draw[l] (me) -- node[above]{1 -- n} (ho);
+  \draw[l] (ho) -- node[right]{1 -- n} (pi);
+  \draw[l] (pr) -- node[left]{1 -- n} (ms);
+  \draw[l] (pr.south east) -- node[above,sloped]{1 -- n} (or.north west);
+  \draw[l] (or) -- node[right]{1 -- n} (li);
+  \draw[l] (co.east) -- node[above,sloped]{1 -- n} (or.south west);
+  \draw[l,dashed] (me) -- node[right]{origine} (or);
+\end{tikzpicture}
+\caption{Modèle de données simplifié de l'application}
+\label{fig:donnees}
+\end{figure}
+
+\section{Les rappels}
+
+Le moteur de rappels calcule les prises à partir des horaires, les enregistre dans la base et programme les notifications. Une contrainte d'unicité sur le couple horaire et date empêche tout doublon. À chaque retour dans l'application, l'état est réconcilié : une prise sans réponse au-delà du délai choisi devient «~Oublié~», en tenant compte des reports. Un horaire déjà passé au moment de la saisie n'est pas compté comme un oubli.
+
+\section{La carte}
+
+L'application interroge les serveurs publics Overpass, souvent saturés. Elle en essaie trois à tour de rôle, avec des pauses. Les résultats, limités à 600~lieux, sont conservés 48~heures. La position envoyée est arrondie à environ 100~m pour préserver la vie privée.
+
+\section{Le serveur}
+
+Le serveur expose une API REST sous le préfixe \code{/api/v1}. Il gère les comptes, les consentements et l'analyse des ordonnances.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l P{5cm} >{\centering\arraybackslash}p{1.6cm} Y}
+\rowcolor{soin}\entete{Méthode} & \entete{Chemin} & \entete{Jeton} & \entete{Rôle}\\
+GET & \code{/health} & Non & État du serveur et service d'IA actif\\
+\rowcolor{creme}POST & \code{/auth/register}, \code{/auth/login} & Non & Créer un compte, se connecter\\
+POST & \code{/auth/refresh}, \code{/auth/logout} & Non & Renouveler ou fermer la session\\
+\rowcolor{creme}GET, POST & \code{/consents} & Oui & Lister ou donner un accord\\
+DELETE & \code{/consents/\{type\}} & Oui & Retirer un accord\\
+\rowcolor{creme}POST & \code{/prescriptions/analyze} & Oui & Analyser une photo\\
+DELETE & \code{/account} & Oui & Supprimer le compte et ses données\\
+\end{tabularx}
+\caption{Points d'accès de l'API}
+\end{table}
+
+Le service d'IA est remplaçable. Par défaut, un service d'exemple renvoie une réponse fixe, sans lire la photo, ce qui permet de développer et de tester sans clé. L'adaptateur Google Gemini est écrit, mais n'a pas encore été essayé avec une vraie clé.
+
+\begin{lstlisting}[caption={Forme simplifiée d'une réponse d'analyse}]
+{ "provider_name": "fake",
+  "explanation_verified": false,
+  "items": [ {
+      "name": "Metformine",
+      "dosage": "500 mg",
+      "frequency": "matin et soir",
+      "frequency_ambiguous": false,
+      "suggested_times_minutes": [480, 1200],
+      "needs_verification_fields": [] } ] }
+\end{lstlisting}
+
+% ===========================================================================
+\chapter{Sécurité et vie privée}
+\label{ch:securite}
+
+\section{Sur le téléphone}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{P{4cm} Y}
+\rowcolor{soin}\entete{Élément protégé} & \entete{Mesure}\\
+Base de données & Entièrement chiffrée (sqlite3mc), clé aléatoire de 256~bits gardée dans le stockage sécurisé du système\\
+\rowcolor{creme}Photos d'ordonnances & AES-256-GCM avec une clé distincte ; une photo altérée est refusée\\
+Code PIN & Jamais stocké en clair : PBKDF2-HMAC-SHA256, 100\,000~itérations, sel aléatoire\\
+\rowcolor{creme}Essais répétés & Attente de 30~s après 5~échecs, puis jusqu'à 10~minutes\\
+Écran verrouillé & Aucun nom de médicament dans les notifications\\
+\rowcolor{creme}Captures d'écran & Bloquées dans la version de production\\
+Sauvegarde système & Désactivée, pour que le dossier ne parte pas dans le cloud\\
+\end{tabularx}
+\caption{Protection des données sur le téléphone}
+\end{table}
+
+\begin{encadre}{Pas de porte dérobée}
+Un code PIN oublié ne peut pas être récupéré. La seule issue est l'effacement complet des données locales, après une double confirmation. Ce choix est contraignant, mais l'application n'offre ainsi aucun moyen de contourner le code.
+\end{encadre}
+
+\section{Sur le serveur}
+
+\begin{itemize}[nosep]
+  \item La photo est traitée \textbf{en mémoire uniquement} : ni l'image, ni le texte de l'ordonnance ne sont enregistrés ou journalisés.
+  \item Sans accord actif pour le service d'IA en cours, l'analyse est refusée (erreur~403).
+  \item L'accord nomme le service utilisé et signale un éventuel envoi à l'étranger. Il peut être retiré à tout moment.
+  \item Les mots de passe sont protégés par Argon2. Le jeton d'accès dure 15~minutes ; le jeton de renouvellement change à chaque usage et sa réutilisation ferme toute la session.
+  \item Le nombre de requêtes est limité : 10 par minute pour l'authentification, 5 pour l'analyse.
+  \item La version de production n'accepte que des adresses HTTPS.
+\end{itemize}
+
+% ===========================================================================
+\chapter{Tests et validation}
+\label{ch:tests}
+
+\section{Stratégie}
+
+Les tests visent d'abord les règles où une erreur a des conséquences : rappels, plausibilité des mesures, code PIN et chiffrement. Les tests d'écran lancent la vraie application avec une base en mémoire et des services simulés. Aucun ne dépend du réseau.
+
+\section{Résultats}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{Y >{\centering\arraybackslash}p{1.8cm} P{5.2cm}}
+\rowcolor{soin}\entete{Niveau} & \entete{Tests} & \entete{Résultat}\\
+Règles métier et dépôts de données & 39 & Réussis\\
+\rowcolor{creme}Contraste des thèmes et du ciel & 5 & Réussis\\
+Écrans : affichage, cas limites, accessibilité, ouverture & 42 & Réussis\\
+\rowcolor{creme}Parcours complet d'un nouveau patient & 1 & Réussi\\
+\textbf{Total application} & \textbf{87} & \textbf{Réussis}\\
+\rowcolor{creme}Serveur & 4 & Réussis\\
+Analyse statique du code & --- & Aucun problème\\
+\rowcolor{creme}Compilation Android (version de test) & --- & Réussie\\
+Essais manuels sur téléphone & 20 & À réaliser\\
+\end{tabularx}
+\caption{Synthèse des tests, décembre 2026 (Flutter 3.50.2)}
+\end{table}
+
+Les écrans sont parcourus en entier en quatre formats (320$\times$568, 360$\times$640, 740$\times$360 et 1024$\times$768), avec un texte normal puis agrandi à 200~\%, dans les trois thèmes et à quatre heures du jour.
+
+\section{Exemples de défauts corrigés}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{Y Y}
+\rowcolor{soin}\entete{Problème constaté} & \entete{Correction}\\
+Tout médicament scanné était enregistré comme «~Comprimé~», même un sirop & Choix de la forme obligatoire à la validation\\
+\rowcolor{creme}Un médicament ajouté à 11~h pour 8~h apparaissait aussitôt «~Oublié~» & Prise ignorée si le rappel n'existait pas encore\\
+Aucun lieu sur la carte quand le serveur public est saturé & Trois serveurs essayés à tour de rôle et bouton «~Réessayer~»\\
+\rowcolor{creme}La liste s'arrêtait à 120~lieux : 53 sur 173 manquaient à Ouagadougou & Limite portée à 600\\
+Bulles de navigation trop étroites sur petit écran (45~dp) & Largeur minimale de 48~dp\\
+\end{tabularx}
+\caption{Quelques défauts trouvés et corrigés}
+\end{table}
+
+% ===========================================================================
+\chapter{Bilan et perspectives}
+\label{ch:bilan}
+
+\section{Objectifs et état d'avancement}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{P{4.6cm} P{3cm} Y}
+\rowcolor{soin}\entete{Objectif} & \entete{État} & \entete{Précision}\\
+Rappels hors ligne & Réalisé & Fiabilité à confirmer sur plusieurs marques\\
+\rowcolor{creme}Carnet de suivi & Réalisé & ---\\
+Saisie d'ordonnance & Réalisé en partie & Lecture réelle par Gemini non essayée\\
+\rowcolor{creme}Carte des soins & Réalisé & Dépend de la couverture d'OpenStreetMap\\
+Maîtrise des données & Réalisé & Chiffrement, export et suppression\\
+\rowcolor{creme}Interface accessible & Réalisé & Essai avec TalkBack et en plein soleil à faire\\
+\end{tabularx}
+\caption{Objectifs atteints et points à confirmer}
+\end{table}
+
+\section{Limites}
+
+\begin{itemize}[nosep]
+  \item Aucun test d'utilisabilité n'a encore été mené avec de vrais patients. Les profils d'utilisateurs sont des hypothèses de travail.
+  \item Les essais manuels sur téléphone restent à faire : notifications, redémarrage, caméra, GPS et économie de batterie.
+  \item La version iOS est préparée, mais n'a pas été compilée, faute de Mac.
+  \item L'interface existe uniquement en français.
+  \item Hors des grandes villes, certains lieux de soins peuvent manquer dans OpenStreetMap.
+  \item Le code PIN ne peut pas encore être modifié sans réinitialiser l'application.
+\end{itemize}
+
+\section{Perspectives}
+
+\begin{enumerate}[nosep]
+  \item Mener les essais sur des téléphones Tecno, Infinix, itel et Xiaomi.
+  \item Observer cinq personnes proches des profils visés, dont une partie dehors, et mesurer la satisfaction avec le questionnaire SUS.
+  \item Proposer l'interface en mooré et en dioula, avec une lecture vocale.
+  \item Gérer plusieurs profils, pour un aidant qui suit toute sa famille.
+  \item Permettre le partage sécurisé du carnet avec un soignant.
+\end{enumerate}
+
+\chapter*{Conclusion}
+\addcontentsline{toc}{chapter}{Conclusion}
+\markboth{Conclusion}{}
+
+SANTÉ+ FASO montre qu'une application de santé peut être utile sans connexion permanente et sans centraliser les données de santé de ses utilisateurs. Les rappels et le carnet fonctionnent sur le téléphone seul, l'ordonnance n'est transformée en rappel qu'après une vérification humaine, et le patient garde le droit d'exporter ou d'effacer son dossier.
+
+Le projet nous a conduits à relier des domaines différents : programmation mobile, base de données, sécurité, services web et ergonomie. Il nous a surtout appris qu'en santé, savoir ce que l'application \emph{ne doit pas faire} compte autant que ses fonctions.
+
+La prochaine étape est la plus importante : confier l'application à de vrais patients, les observer et corriger. C'est à cette condition qu'elle deviendra réellement ce qu'elle veut être, un endroit sûr pour prendre soin de soi et des siens.
+
+% ===========================================================================
+\appendix
+\chapter{Installation}
+
+\section*{Application}
+Depuis le dossier \code{app/}, avec Flutter et le SDK Android installés :
+\begin{lstlisting}
+flutter pub get
+flutter test
+flutter run
+\end{lstlisting}
+
+\section*{Serveur (facultatif)}
+Depuis le dossier \code{backend/}, avec Python 3.11 ou plus :
+\begin{lstlisting}
+uv venv .venv
+uv pip install --python .venv\Scripts\python.exe -e ".[dev]"
+Copy-Item ..\.env.example .env
+.venv\Scripts\alembic.exe upgrade head
+.venv\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 8000
+\end{lstlisting}
+La clé \code{JWT\_SECRET\_KEY} du fichier \code{.env} doit être remplacée par une valeur aléatoire d'au moins 32~caractères. Pour relier un téléphone au serveur du PC, sur le même réseau Wi-Fi :
+\begin{lstlisting}
+flutter run --dart-define=API_URL=http://<adresse IP du PC>:8000
+\end{lstlisting}
+
+\chapter{Permissions et ressources}
+
+\section*{Permissions demandées}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{P{3.6cm} Y Y}
+\rowcolor{soin}\entete{Permission} & \entete{Usage} & \entete{Si elle est refusée}\\
+Notifications et alarmes & Rappels de prise à l'heure & Bandeau d'alerte et bouton «~Autoriser~»\\
+\rowcolor{creme}Localisation & Lieux de soins proches & Choix d'une ville\\
+Appareil photo & Photo de l'ordonnance & Explication et accès aux paramètres\\
+\rowcolor{creme}Biométrie & Déverrouillage rapide & Code PIN\\
+\end{tabularx}
+\caption{Permissions et solutions de repli}
+\end{table}
+
+\section*{Ressources utilisées}
+
+\begin{itemize}[nosep]
+  \item Flutter : \url{https://flutter.dev}
+  \item FastAPI : \url{https://fastapi.tiangolo.com}
+  \item Drift : \url{https://drift.simonbinder.eu}
+  \item OpenStreetMap (données sous licence ODbL) : \url{https://www.openstreetmap.org/copyright}
+  \item WCAG : \url{https://www.w3.org/TR/WCAG22/}
+  \item Police Outfit, licence SIL Open Font License
+  \item Logo de l'Institut 2iE : \url{https://www.2ie-edu.org}
+\end{itemize}
+
+Les captures d'écran proviennent de l'application, avec des données fictives. Les illustrations ont été dessinées pour le projet.
+
+\end{document}

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
@@ -31,7 +32,11 @@ class MedicalReferencesScreen extends ConsumerWidget {
     final refsAsync = ref.watch(medicalReferencesProvider);
 
     return SkyPage(
-      header: const SkyHeader(back: true, title: 'Ressources médicales OMS'),
+      header: const SkyHeader(
+        back: true,
+        title: 'Ressources médicales OMS',
+        scene: Scenes.soignante,
+      ),
       children: refsAsync.when(
         loading: () => const [AppLoadingView()],
         error: (_, _) => [

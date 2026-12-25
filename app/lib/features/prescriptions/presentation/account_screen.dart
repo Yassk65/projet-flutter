@@ -117,7 +117,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return SkyPage(
-      header: const SkyHeader(back: true, title: 'Compte (scan IA)'),
+      header: const SkyHeader(
+        back: true,
+        title: 'Compte (scan IA)',
+      ),
       children: signedInAsync.when(
         loading: () => const [AppLoadingView()],
         error: (_, _) => [

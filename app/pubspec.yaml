@@ -59,6 +59,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/scenes/
     # Licence de la police, affichée dans les mentions légales du projet.
     - assets/fonts/Outfit-OFL.txt
 

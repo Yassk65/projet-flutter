@@ -6,12 +6,14 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/medications/presentation/intake_widgets.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
 import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
+import 'package:sante_faso/features/medications/presentation/today_shortcuts.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
 
 class TodayScreen extends ConsumerStatefulWidget {
@@ -123,7 +125,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final action = await showAppSheet<Future<void> Function(IntakeLogEntity)>(
       context,
       title: intake.medicationName,
-      leading: MedicationArt(_formOf(intake), size: 56),
+      leading: MedicationTile(_formOf(intake), size: 60),
       subtitle:
           '${formatTime(intake.scheduledAt)} · ${intake.dosageText} · Quantité : ${intake.doseQuantityText}',
       children: (ctx) => [
@@ -190,6 +192,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             onPressed: _reconcile,
           ),
         ],
+        flush: next.isNotEmpty,
         childInset: next.isEmpty ? 20 : 0,
         panel: next.isEmpty
             ? null
@@ -202,7 +205,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               ),
         child: next.isEmpty
             ? _buildSkyMessage(intakes, upcoming)
-            : NextIntakeSky(intakes: next, formOf: _formOf),
+            : NextIntakeSky(intakes: next),
       ),
       children: [
         if (permission != null && !permission.isFullyOperational)
@@ -231,17 +234,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               ),
             ],
           ),
+        const SizedBox(height: 4),
+        const QuickActions(),
         if (list.isNotEmpty) ..._buildDay(list, next),
-        const SizedBox(height: 12),
-        TileGroup(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.document_scanner_outlined, size: 28),
-              title: const Text('Scanner une ordonnance'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/scan'),
-            ),
-          ],
+        const SectionTitle('Mes proches'),
+        LovedOneCard(
+          name: profile?.emergencyContactName,
+          phone: profile?.emergencyContactPhone,
         ),
       ],
     );
@@ -280,6 +279,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     if (intakes.requireValue.isNotEmpty) {
       return StateMessage(
         icon: Icons.check,
+        scene: Scenes.repos,
         title: 'Rien d\'autre à prendre aujourd\'hui',
         message:
             upcoming ??
@@ -291,6 +291,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     if (upcoming != null) {
       return StateMessage(
         icon: Icons.check,
+        scene: Scenes.repos,
         title: 'Rien à prendre aujourd\'hui',
         message: upcoming,
         color: ink,
@@ -299,6 +300,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
     return StateMessage(
       icon: Icons.medication_outlined,
+      scene: Scenes.medicaments,
       title: 'Aucune prise prévue aujourd\'hui',
       message:
           'Ajoutez un médicament pour recevoir un rappel à chaque prise, '
@@ -329,8 +331,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           label: const Text('Historique'),
         ),
       ),
-      PageText(child: DayBand(intakes: intakes)),
-      const SizedBox(height: 16),
+      DayProgressCard(intakes: intakes),
+      const SizedBox(height: 12),
       if (intakes.any((i) => i.status == IntakeStatus.missed)) ...[
         const Notice(
           tone: Tone.attention,
@@ -342,7 +344,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         const SizedBox(height: 12),
       ],
       if (others.isNotEmpty)
-        IntakeGrid(intakes: others, formOf: _formOf, onTap: _openIntake),
+        IntakeTimeline(intakes: others, formOf: _formOf, onTap: _openIntake),
     ];
   }
 }

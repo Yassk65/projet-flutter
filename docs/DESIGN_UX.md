@@ -59,13 +59,24 @@ L'ISO 9241-11 mesure l'utilisabilité dans un **contexte** donné. Le nôtre imp
 
 ### Fondations (`app/lib/core/theme/app_theme.dart`)
 
-Le design s'appelle **« Lumière du jour »** : le haut de chaque écran est un ciel qui suit l'heure du téléphone (matin, midi, soir, nuit). Les mesures exactes sont dans [SPECIFICATIONS.md](maquettes/SPECIFICATIONS.md).
+Le design s'appelle **« Comme à la maison »** : l'app doit être un endroit sûr, familial et soignant. Il remplace « Lumière du jour », dont il garde le ciel qui suit l'heure du téléphone (matin, midi, soir, nuit).
+
+- **La même famille et la même soignante** accompagnent le patient d'un écran à l'autre. Elles sont dessinées pour l'app (sources et script : `docs/maquettes/illustrations`) et embarquées : rien à télécharger.
+- Les illustrations sont décoratives : ignorées par TalkBack, et retirées quand le texte est agrandi, sur un écran très bas ou en plein soleil.
+- Les encouragements ne reprochent jamais un oubli ; la consigne « ne doublez jamais la dose » reste affichée.
+
+| Ouverture | Bienvenue | Verrouillage |
+|---|---|---|
+| ![Ouverture animée](captures/ouverture_4.png) | ![Pages de bienvenue](captures/premier_lancement.png) | ![Verrouillage](captures/verrouillage.png) |
+
+**Ouverture animée** (`splash_screen.dart`, 2,8 s, au démarrage seulement) : le logo bat comme un cœur sur le vert de l'écran de lancement Android, le vert se referme en médaillon, la famille arrive. Une touche suffit pour passer. Si le téléphone demande moins d'animations, une image fixe reste 0,7 s.
 
 | Midi | Nuit | Texte à 200 % |
 |---|---|---|
 | ![Aujourd'hui à midi](captures/aujourdhui.png) | ![Aujourd'hui la nuit](captures/aujourdhui_nuit.png) | ![Texte à 200 %](captures/aujourdhui_texte_200.png) |
 
-- **Noir** : action. **Vert : uniquement « Pris » et la réussite.** **Ocre** : attention. **Rouge** : erreur, oubli, suppression.
+- **Vert de soin profond** : action. **Vert feuille** : « Pris » et réussite, toujours avec une coche et un mot. **Ocre** : attention. **Rouge** : erreur, oubli, suppression.
+- **Corail, soleil, menthe, lilas, ciel** : repères de rubrique, jamais seuls porteurs d'une information.
 - Les pharmacies sont en vert sur la carte, par convention : la croix et la forme carrée évitent la confusion.
 - Police **Outfit** (licence libre SIL OFL, incluse dans l'app). Texte de 15 minimum, 13 seulement pour la barre de navigation et les axes du graphique.
 - Un dessin par forme de médicament. Il montre la forme, **jamais l'aspect réel du produit** : le nom et le dosage sont toujours écrits à côté.
@@ -74,21 +85,21 @@ Contrastes calculés (minimum exigé : 4,5 en clair et sombre, 7 en plein soleil
 
 | Couple | Clair | Sombre | Plein soleil |
 |---|---|---|---|
-| Texte sur la page | 16,7 | 17,9 | 21,0 |
-| Texte secondaire sur une carte | 7,1 | 9,3 | 21,0 |
-| Bouton principal | 18,6 | 17,1 | 21,0 |
-| Message d'attention | 7,1 | 9,1 | 13,4 |
-| Message d'erreur | 5,7 | 8,3 | 11,5 |
-| Réussite | 5,7 | 7,6 | 12,5 |
-| Contour de champ (minimum 3) | 4,5 | 5,4 | 21,0 |
+| Texte sur la page | 14,2 | 16,0 | 21,0 |
+| Texte secondaire sur une carte | 6,6 | 8,9 | 21,0 |
+| Bouton principal | 6,9 | 9,0 | 21,0 |
+| Message d'attention | 7,7 | 9,1 | 13,4 |
+| Message d'erreur | 6,3 | 8,1 | 11,5 |
+| Réussite | 5,6 | 7,6 | 12,5 |
+| Contour de champ (minimum 3) | 4,0 | 5,1 | 21,0 |
 
-Texte sur le ciel, au point le moins favorable : matin 9,8, midi 8,4, soir 8,2, nuit 7,6, thème sombre 12,0.
+Texte sur le ciel : au moins 4,5 à chaque heure du jour, vérifié par le même test.
 
 `test/theme_contraste_test.dart` échoue si une couleur passe sous le seuil.
 
 ### Mode plein soleil
 
-Fond blanc sans ciel, texte noir, contours de 2 px, aucun gris, et **luminosité de l'écran au maximum**. Il s'active par l'icône soleil de l'accueil ou dans `Plus → Préférences → Affichage`. Le quitter rétablit le thème précédent. Il sert aussi quand Android demande un contraste élevé. Il consomme plus de batterie : il n'est donc jamais activé d'office.
+Fond blanc sans ciel, texte noir, contours de 2 px, aucun gris, et **luminosité de l'écran au maximum**. Il s'active par l'icône soleil de l'accueil ou dans `Mon espace → Préférences → Affichage`. Le quitter rétablit le thème précédent. Il sert aussi quand Android demande un contraste élevé. Il consomme plus de batterie : il n'est donc jamais activé d'office.
 
 ### Composants (`ui_kit.dart` et `sky.dart`, dans `app/lib/core/widgets/`)
 
@@ -96,7 +107,9 @@ Fond blanc sans ciel, texte noir, contours de 2 px, aucun gris, et **luminosité
 |---|---|---|
 | `PrimaryButton` | Action principale | Un seul par écran ou par carte ; affiche l'attente |
 | `SkyHeader` | Ciel, titre, retour et action de l'écran | Défile avec la page ; le texte suit la couleur du ciel |
-| `FloatingNavBar` | Cinq destinations | Entrée active : pastille blanche et texte gras |
+| `BubbleNavBar` | Cinq destinations | Une bulle par destination : celle qu'on choisit se déroule et montre son nom, la précédente s'enroule. Nom des autres : TalkBack et appui long |
+| `Scene`, `Entrance` | Illustration, apparition douce | Une seule fois, sans effet si les animations sont réduites |
+| `IntakeTimeline` | Prises du jour | Fil vertical : pastille d'état, puis la prise |
 | `BottomActionBar` | Garde l'action sous le pouce | Premier lancement |
 | `Notice` | Information, attention, erreur | Icône + texte ; les erreurs sont annoncées à TalkBack |
 | `StatusBadge` | État court | Toujours une icône et un mot |
@@ -106,7 +119,7 @@ Fond blanc sans ciel, texte noir, contours de 2 px, aucun gris, et **luminosité
 
 ## 4. Architecture de l'information
 
-Cinq destinations, classées par fréquence d'usage : **Aujourd'hui · Médicaments · Carnet · Carte · Plus**.
+Cinq destinations, classées par fréquence d'usage : **Aujourd'hui · Médicaments · Carnet · Carte · Mon espace**.
 
 | Médicaments | Carnet | Relecture d'ordonnance |
 |---|---|---|
@@ -159,6 +172,7 @@ Relever pour chaque tâche : réussite, durée, erreurs, commentaires. Terminer 
 
 ## 8. Limites
 
+- La barre du bas n'écrit que le nom de l'onglet ouvert. C'est plus léger, mais moins explicite pour une personne peu habituée aux icônes : point à observer en priorité pendant le test d'utilisabilité.
 - La lisibilité au soleil est **calculée**, pas encore constatée dehors sur un téléphone.
 - L'essai avec TalkBack reste à faire ; seules la présence des étiquettes et la taille des cibles sont testées.
 - Interface en français uniquement : pas de mooré, de dioula ni de lecture vocale intégrée.

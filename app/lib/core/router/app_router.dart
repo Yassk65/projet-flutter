@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sante_faso/core/widgets/sky.dart';
+import 'package:sante_faso/core/widgets/bubble_nav_bar.dart';
 import 'package:sante_faso/features/care_map/presentation/care_map_screen.dart';
 import 'package:sante_faso/features/health_log/presentation/health_log_screen.dart';
 import 'package:sante_faso/features/health_log/presentation/measurement_form_screen.dart';
@@ -9,6 +9,7 @@ import 'package:sante_faso/features/lock/domain/lock_state.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
 import 'package:sante_faso/features/lock/presentation/lock_screen.dart';
 import 'package:sante_faso/features/lock/presentation/onboarding_screen.dart';
+import 'package:sante_faso/features/lock/presentation/splash_screen.dart';
 import 'package:sante_faso/features/medications/presentation/battery_guide_screen.dart';
 import 'package:sante_faso/features/medications/presentation/intake_history_screen.dart';
 import 'package:sante_faso/features/medications/presentation/medication_form_screen.dart';
@@ -33,6 +34,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.listen<AppLockState>(lockControllerProvider, (_, _) {
     refreshNotifier.refresh();
   });
+  ref.listen<bool>(splashDoneProvider, (_, _) => refreshNotifier.refresh());
   ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
@@ -42,7 +44,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final gate = ref.read(lockControllerProvider).status;
       final loc = state.matchedLocation;
 
-      if (gate == AppGateStatus.loading) {
+      if (gate == AppGateStatus.loading || !ref.read(splashDoneProvider)) {
         return loc == '/loading' ? null : '/loading';
       }
       if (gate == AppGateStatus.needsOnboarding) {
@@ -57,9 +59,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/loading', builder: (_, _) => const OpeningScreen()),
-      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
-      GoRoute(path: '/lock', builder: (_, _) => const LockScreen()),
+      GoRoute(
+        path: '/loading',
+        pageBuilder: (_, state) => _fade(state, const SplashScreen()),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        pageBuilder: (_, state) => _fade(state, const OnboardingScreen()),
+      ),
+      GoRoute(
+        path: '/lock',
+        pageBuilder: (_, state) => _fade(state, const LockScreen()),
+      ),
       GoRoute(
         path: '/profile/edit',
         builder: (_, _) => const ProfileEditScreen(),
@@ -104,8 +115,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
       GoRoute(path: '/consents', builder: (_, _) => const ConsentsScreen()),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) =>
-            _MainNavigationShell(navigationShell: navigationShell),
+        pageBuilder: (_, state, navigationShell) => _fade(
+          state,
+          _MainNavigationShell(navigationShell: navigationShell),
+        ),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -144,6 +157,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
+/// Fondu entre l'ouverture, le verrouillage et l'accueil.
+Page<void> _fade(GoRouterState state, Widget child) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: const Duration(milliseconds: 380),
+  transitionsBuilder: (_, animation, _, child) => FadeTransition(
+    opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+    child: child,
+  ),
+  child: child,
+);
+
 class _MainNavigationShell extends StatelessWidget {
   const _MainNavigationShell({required this.navigationShell});
 
@@ -164,19 +188,19 @@ class _MainNavigationShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final destinations = [
-      (icon: Icons.today_outlined, selected: Icons.today, label: l10n.navToday),
+      (icon: Icons.home_outlined, selected: Icons.home, label: l10n.navToday),
       (
         icon: Icons.medication_outlined,
         selected: Icons.medication,
         label: l10n.navMedications,
       ),
       (
-        icon: Icons.monitor_heart_outlined,
-        selected: Icons.monitor_heart,
+        icon: Icons.favorite_outline,
+        selected: Icons.favorite,
         label: l10n.navHealthLog,
       ),
-      (icon: Icons.map_outlined, selected: Icons.map, label: l10n.navMap),
-      (icon: Icons.more_horiz, selected: Icons.more_horiz, label: l10n.navMore),
+      (icon: Icons.place_outlined, selected: Icons.place, label: l10n.navMap),
+      (icon: Icons.person_outline, selected: Icons.person, label: l10n.navMore),
     ];
 
     if (MediaQuery.sizeOf(context).width >= _railBreakpoint) {
@@ -222,7 +246,7 @@ class _MainNavigationShell extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       body: navigationShell,
-      bottomNavigationBar: FloatingNavBar(
+      bottomNavigationBar: BubbleNavBar(
         destinations: destinations,
         selectedIndex: navigationShell.currentIndex,
         onSelected: _goTo,

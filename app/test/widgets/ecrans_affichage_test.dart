@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/router/app_router.dart';
-import 'package:sante_faso/core/widgets/sky.dart';
+import 'package:sante_faso/core/widgets/bubble_nav_bar.dart';
 
 import '../support/mock_channels.dart';
 import '../support/test_app.dart';
@@ -83,7 +83,7 @@ void main() {
     await pumpTestApp(tester);
     await unlock(tester);
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(FloatingNavBar), findsNothing);
+    expect(find.byType(BubbleNavBar), findsNothing);
 
     await tapVisible(tester, find.text('Carnet'));
     await pumpUntilFound(tester, find.text('Aucune mesure sur cette période'));
@@ -93,8 +93,29 @@ void main() {
     usePhoneSize(tester);
     await pumpTestApp(tester);
     await unlock(tester);
-    expect(find.byType(FloatingNavBar), findsOneWidget);
+    expect(find.byType(BubbleNavBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
+  });
+
+  testWidgets('chaque destination a sa bulle : seule la choisie est déroulée', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    await pumpTestApp(tester);
+    await unlock(tester);
+    double width(String label) => tester.getSize(find.byTooltip(label)).width;
+    expect(width("Aujourd'hui"), greaterThan(width('Carnet') * 1.8));
+
+    await openTab(tester, 'Carnet');
+    await tester.pump(const Duration(milliseconds: 100));
+    // On change d'avis pendant le mouvement : rien ne déborde.
+    await openTab(tester, 'Médicaments');
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.takeException(), isNull);
+    }
+    expect(width('Médicaments'), greaterThan(width('Carnet') * 1.8));
+    expect(width("Aujourd'hui"), closeTo(width('Carnet'), 0.1));
   });
 
   for (final mode in ['light', 'dark']) {

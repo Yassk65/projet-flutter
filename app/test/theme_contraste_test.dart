@@ -46,8 +46,10 @@ void main() {
           theme.scaffoldBackgroundColor,
         ),
         'texte secondaire / gris': (s.onSurfaceVariant, s.primaryContainer),
-        'barre du bas, inactif': (t.onNavBarMuted, t.navBar),
-        'barre du bas, actif': (Colors.white, t.navBar),
+        'bulle du bas, inactive': (s.onSurfaceVariant, t.navBubble),
+        'texte / bouton secondaire': (s.onPrimaryContainer, s.primaryContainer),
+        for (final hue in Hue.values)
+          'teinte ${hue.name}': (t.hues[hue]!.$2, t.hues[hue]!.$1),
         'bouton du ciel': (s.onSurface, t.skyButton),
         'réussite': (t.onSuccessContainer, t.successContainer),
       };

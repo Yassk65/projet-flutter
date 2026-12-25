@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
@@ -16,6 +17,7 @@ class LegalScreen extends StatelessWidget {
       header: const SkyHeader(
         back: true,
         title: 'Mentions légales et sécurité',
+        scene: Scenes.securite,
       ),
       children: [
         MedicalDisclaimerBanner(message: l10n.medicalDisclaimerFull),

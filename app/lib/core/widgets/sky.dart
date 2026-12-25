@@ -4,12 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 
 /// Couleurs du ciel : il suit l'heure du téléphone en thème clair, reste
 /// nocturne en thème sombre et disparaît en plein soleil.
 class SkyTones {
-  const SkyTones(this.top, this.bottom, this.ink, this.halo);
+  const SkyTones(this.top, this.bottom, this.ink, this.halo, this.orb);
 
   final Color top;
   final Color bottom;
@@ -17,50 +18,59 @@ class SkyTones {
   /// Couleur du texte posé sur le ciel.
   final Color ink;
 
-  /// Opacité du halo de lumière.
+  /// Opacité des nuages, des collines et de la lueur du soleil.
   final double halo;
+
+  /// Soleil ou lune.
+  final Color orb;
 
   bool get isDark => ink.computeLuminance() > 0.5;
 
   /// Horloge, remplacée dans les tests pour vérifier chaque moment du jour.
   static DateTime Function() clock = DateTime.now;
 
-  static const _ink = Color(0xFF121316);
+  static const _ink = Color(0xFF17292B);
   static const morning = SkyTones(
-    Color(0xFFF9A98B),
-    Color(0xFFFBD9C4),
+    Color(0xFFFFD2AE),
+    Color(0xFFFFEEDC),
     _ink,
-    0.75,
+    0.6,
+    Color(0xFFFFC04D),
   );
   static const noon = SkyTones(
-    Color(0xFF6FB4F2),
-    Color(0xFFB9DCFA),
+    Color(0xFFAFE0E6),
+    Color(0xFFE3F5EE),
     _ink,
-    0.75,
+    0.6,
+    Color(0xFFFFD166),
   );
   static const evening = SkyTones(
-    Color(0xFFE99A6C),
-    Color(0xFFE9C3CF),
+    Color(0xFFFFBE9F),
+    Color(0xFFF1DAEC),
     _ink,
-    0.75,
+    0.5,
+    Color(0xFFFF9A62),
   );
   static const night = SkyTones(
-    Color(0xFF14264A),
-    Color(0xFF3A5484),
+    Color(0xFF123047),
+    Color(0xFF25505F),
     Color(0xFFFFFFFF),
-    0.075,
+    0.07,
+    Color(0x59FFF3D0),
   );
   static const darkTheme = SkyTones(
-    Color(0xFF17324F),
-    Color(0xFF12202F),
-    Color(0xFFF5F5F7),
-    0.09,
+    Color(0xFF143738),
+    Color(0xFF122425),
+    Color(0xFFF4F1EA),
+    0.05,
+    Color(0x33FFF3D0),
   );
   static const sun = SkyTones(
     Color(0xFFFFFFFF),
     Color(0xFFFFFFFF),
     Color(0xFF000000),
     0,
+    Color(0x00000000),
   );
 
   static SkyTones atHour(int hour) => switch (hour) {
@@ -165,22 +175,7 @@ class _SkyPainter extends CustomPainter {
             colors: [sky.top, sky.bottom],
           ).createShader(rect),
       );
-    final center = Offset(rect.width * 0.78, rect.height * 0.34);
-    final reach = Offset(
-      math.max(center.dx, rect.width - center.dx),
-      math.max(center.dy, rect.height - center.dy),
-    ).distance;
-    final halo = Rect.fromCircle(center: center, radius: reach * 0.46);
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            Colors.white.withValues(alpha: sky.halo),
-            Colors.white.withValues(alpha: 0),
-          ],
-        ).createShader(halo),
-    );
+    _paintLandscape(canvas, rect, size.height);
     if (fade > 0) {
       final tail = Rect.fromLTWH(0, size.height, size.width, fade + 1);
       canvas.drawRect(
@@ -194,6 +189,60 @@ class _SkyPainter extends CustomPainter {
       );
     }
     canvas.restore();
+  }
+
+  /// Soleil ou lune, deux nuages et des collines douces au pied du ciel.
+  void _paintLandscape(Canvas canvas, Rect rect, double horizon) {
+    final w = rect.width;
+    final orb = Offset(w - 74, 62);
+    canvas
+      ..drawCircle(orb, 96, Paint()..color = sky.orb.withValues(alpha: 0.16))
+      ..drawCircle(
+        orb,
+        62,
+        Paint()..color = sky.orb.withValues(alpha: sky.orb.a * 0.75),
+      );
+
+    final cloud = Paint()..color = Colors.white.withValues(alpha: sky.halo);
+    void drawCloud(double x, double y, double s) {
+      canvas.drawPath(
+        Path()
+          ..addRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(x, y, 96 * s, 24 * s),
+              Radius.circular(12 * s),
+            ),
+          )
+          ..addOval(Rect.fromLTWH(x + 16 * s, y - 16 * s, 36 * s, 36 * s))
+          ..addOval(Rect.fromLTWH(x + 42 * s, y - 24 * s, 44 * s, 44 * s)),
+        cloud,
+      );
+    }
+
+    drawCloud(w * 0.5, 34, 0.8);
+    drawCloud(-34, horizon * 0.5, 1);
+
+    void drawHill(double left, double peak, double right, double alpha) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, horizon - left)
+          ..cubicTo(
+            w * 0.3,
+            horizon - peak,
+            w * 0.6,
+            horizon - peak * 0.2,
+            w,
+            horizon - right,
+          )
+          ..lineTo(w, rect.bottom)
+          ..lineTo(0, rect.bottom)
+          ..close(),
+        Paint()..color = Colors.white.withValues(alpha: alpha),
+      );
+    }
+
+    drawHill(34, 92, 70, sky.halo * 0.6);
+    drawHill(8, 14, 52, sky.halo * 0.7);
   }
 
   @override
@@ -267,7 +316,10 @@ class HeadlineText extends StatelessWidget {
 
 /// Le chiffre à voir en premier (heure de la prise, dernière mesure).
 class HeroNumber extends StatelessWidget {
-  const HeroNumber(this.value, {super.key, this.unit});
+  const HeroNumber(this.value, {super.key, this.unit, this.color});
+
+  /// Couleur du texte ; celle du ciel par défaut.
+  final Color? color;
 
   final String value;
   final String? unit;
@@ -275,7 +327,7 @@ class HeroNumber extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final ink = SkyTones.of(context).ink;
+    final ink = color ?? SkyTones.of(context).ink;
     final narrow = MediaQuery.sizeOf(context).width < 360;
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -310,10 +362,12 @@ class SkyHeader extends StatelessWidget {
     this.back = false,
     this.actions = const [],
     this.art,
+    this.scene,
     this.child,
     this.childInset = 20,
     this.panel,
     this.maxHeight,
+    this.flush = false,
   });
 
   final String? title;
@@ -324,6 +378,10 @@ class SkyHeader extends StatelessWidget {
 
   /// Nom du dessin de décor (`assets/images`).
   final String? art;
+
+  /// Nom de l'illustration (`assets/scenes`) : elle se tient à droite du titre,
+  /// derrière le premier élément qui suit.
+  final String? scene;
   final Widget? child;
   final double childInset;
   final Widget? panel;
@@ -331,13 +389,34 @@ class SkyHeader extends StatelessWidget {
   /// Hauteur maximale : au-delà, l'en-tête défile (écran de la carte).
   final double? maxHeight;
 
+  /// Colle [child] au bas du ciel : ses personnages se tiennent alors derrière
+  /// ce qui suit.
+  final bool flush;
+
   static const double _fade = 170;
+
+  /// Largeur laissée à l'illustration sans jamais couper un mot du titre.
+  double _sceneWidth(BuildContext context, double available) {
+    final style = titleStyle ?? Theme.of(context).textTheme.headlineMedium!;
+    var longest = 0.0;
+    for (final word in (title ?? '').split(' ')) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: cappedScaler(context, 28, 44),
+      )..layout();
+      longest = math.max(longest, painter.width);
+      painter.dispose();
+    }
+    return math.min(172, available - longest - 24);
+  }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final sky = SkyTones.of(context);
     final showArt = art != null && !hasLargeText(context);
+    final showScene = scene != null && canShowScene(context);
 
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,12 +453,64 @@ class SkyHeader extends StatelessWidget {
     Widget content = Padding(
       padding: EdgeInsets.only(
         top: MediaQuery.paddingOf(context).top + 10,
-        bottom: panel == null ? 26 : 24,
+        bottom: flush || (showScene && (child == null || panel != null))
+            ? 0
+            : panel == null
+            ? 26
+            : 24,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (back || title != null)
+          if (showScene)
+            centered(
+              20,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (back || actions.isNotEmpty)
+                    Row(
+                      children: [
+                        if (back) const _BackButton(),
+                        const Spacer(),
+                        buttons,
+                      ],
+                    ),
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final width = _sceneWidth(context, box.maxWidth);
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                top: 14,
+                                bottom: 26,
+                              ),
+                              child: heading,
+                            ),
+                          ),
+                          if (width >= 84)
+                            Padding(
+                              // Laisse l'arrondi du panneau dégagé.
+                              padding: const EdgeInsets.only(
+                                left: 8,
+                                right: 14,
+                              ),
+                              child: Entrance(
+                                offset: 24,
+                                child: Scene(scene!, width: width),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            )
+          else if (back || title != null)
             centered(
               20,
               back
@@ -420,7 +551,8 @@ class SkyHeader extends StatelessWidget {
                     ),
             ),
           if (child != null) ...[
-            if (back || title != null) const SizedBox(height: 16),
+            if (!showScene && (back || title != null))
+              const SizedBox(height: 16),
             centered(childInset, child!),
           ],
         ],
@@ -577,121 +709,6 @@ class _SkyPageState extends State<SkyPage> {
                 child: ColoredBox(color: theme.scaffoldBackgroundColor),
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Barre du bas flottante. Le texte n'y grossit que de 30 % : au-delà, cinq
-/// entrées ne tiennent plus.
-class FloatingNavBar extends StatelessWidget {
-  const FloatingNavBar({
-    super.key,
-    required this.destinations,
-    required this.selectedIndex,
-    required this.onSelected,
-  });
-
-  final List<({IconData icon, IconData selected, String label})> destinations;
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final tones = AppTones.of(context);
-    final width = MediaQuery.sizeOf(context).width;
-    final narrow = width < 360;
-    final scaler = MediaQuery.textScalerOf(context).clamp(
-      maxScaleFactor: narrow
-          ? 1
-          : width < 390
-          ? 1.1
-          : 1.2,
-    );
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        narrow ? 6 : 12,
-        8,
-        narrow ? 6 : 12,
-        math.max(14, MediaQuery.viewPaddingOf(context).bottom),
-      ),
-      child: Material(
-        color: tones.navBar,
-        borderRadius: BorderRadius.circular(38),
-        clipBehavior: Clip.antiAlias,
-        child: SizedBox(
-          height: 76,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (final (i, d) in destinations.indexed)
-                  _entry(context, i, d, scaler, narrow ? 12 : 13),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _entry(
-    BuildContext context,
-    int index,
-    ({IconData icon, IconData selected, String label}) d,
-    TextScaler scaler,
-    double fontSize,
-  ) {
-    final tones = AppTones.of(context);
-    final active = index == selectedIndex;
-    return Semantics(
-      container: true,
-      button: true,
-      selected: active,
-      label: d.label,
-      excludeSemantics: true,
-      onTap: () => onSelected(index),
-      child: InkResponse(
-        onTap: () => onSelected(index),
-        highlightShape: BoxShape.rectangle,
-        containedInkWell: true,
-        borderRadius: BorderRadius.circular(28),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 76),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 48,
-                height: 29,
-                decoration: active
-                    ? BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(15),
-                      )
-                    : null,
-                child: Icon(
-                  active ? d.selected : d.icon,
-                  size: 25,
-                  color: active ? const Color(0xFF121316) : tones.onNavBarMuted,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                d.label,
-                textScaler: scaler,
-                style: TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: fontSize,
-                  height: 1.4,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-                  color: active ? Colors.white : tones.onNavBarMuted,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

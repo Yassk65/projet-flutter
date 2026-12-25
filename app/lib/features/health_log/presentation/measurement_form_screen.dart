@@ -280,7 +280,7 @@ class _MeasurementFormScreenState extends ConsumerState<MeasurementFormScreen> {
                       GlucoseDisplayUnit.gPerL => 'Exemple : 1,05',
                       GlucoseDisplayUnit.mgPerDl => 'Exemple : 105',
                       GlucoseDisplayUnit.mmolPerL => 'Exemple : 5,8',
-                    }}. L\'unité se change dans Plus, Préférences.',
+                    }}. L\'unité se change dans Mon espace, Préférences.',
                 errorText: _missing(
                   _glucoseController,
                   'Recopiez le chiffre de votre lecteur.',

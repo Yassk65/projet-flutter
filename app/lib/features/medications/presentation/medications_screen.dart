@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
+import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
@@ -130,11 +132,16 @@ class MedicationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final medsAsync = ref.watch(medicationsListProvider);
+    final active = medsAsync.value?.where((m) => m.isActive).length ?? 0;
     final hasMeds = medsAsync.value?.isNotEmpty ?? false;
 
     return SkyPage(
       header: SkyHeader(
         title: 'Médicaments',
+        subtitle: active == 0
+            ? 'Vos traitements, au même endroit.'
+            : '$active traitement${active > 1 ? 's' : ''} en cours',
+        scene: Scenes.medicaments,
         actions: [
           SkyIconButton(
             tooltip: 'Historique des prises',
@@ -143,7 +150,7 @@ class MedicationsScreen extends ConsumerWidget {
           ),
         ],
         // Liste vide : le bouton est déjà dans le message.
-        child: hasMeds
+        panel: hasMeds
             ? PrimaryButton(
                 label: 'Ajouter un médicament',
                 icon: Icons.add,
@@ -185,12 +192,15 @@ class MedicationsScreen extends ConsumerWidget {
         TileGroup(
           children: [
             ListTile(
-              leading: const Icon(Icons.notifications_active_outlined),
+              leading: const IconBadge(
+                Icons.notifications_active_outlined,
+                Hue.sun,
+              ),
               title: const Text('Envoyer un rappel de test'),
               onTap: () => _sendTestNotification(context, ref),
             ),
             ListTile(
-              leading: const Icon(Icons.battery_saver_outlined),
+              leading: const IconBadge(Icons.battery_saver_outlined, Hue.mint),
               title: const Text('Mes rappels n\'arrivent pas'),
               subtitle: const Text('Régler l\'économie de batterie'),
               trailing: const Icon(Icons.chevron_right),
@@ -238,7 +248,7 @@ class _MedicationCard extends StatelessWidget {
             Row(
               children: [
                 if (!hasLargeText(context)) ...[
-                  MedicationArt(med.form, size: 68),
+                  MedicationTile(med.form, size: 76),
                   const SizedBox(width: 12),
                 ],
                 Expanded(
@@ -266,12 +276,27 @@ class _MedicationCard extends StatelessWidget {
             const SizedBox(height: 10),
             for (final s in med.schedules)
               Padding(
-                padding: const EdgeInsets.only(bottom: 4),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Wrap(
                   spacing: 14,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(s.formattedTime, style: text.titleLarge),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        s.formattedTime,
+                        style: text.titleLarge?.copyWith(
+                          color: scheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
                     Text(s.recurrenceSummaryFr, style: text.bodyMedium),
                   ],
                 ),

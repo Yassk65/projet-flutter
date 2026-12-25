@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
@@ -93,7 +94,11 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     final profileAsync = ref.watch(primaryProfileProvider);
 
     return SkyPage(
-      header: const SkyHeader(back: true, title: 'Profil patient'),
+      header: const SkyHeader(
+        back: true,
+        title: 'Profil patient',
+        scene: Scenes.mamie,
+      ),
       children: profileAsync.when(
         loading: () => const [AppLoadingView()],
         error: (_, _) => [

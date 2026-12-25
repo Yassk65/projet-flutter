@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
@@ -61,14 +63,12 @@ class _HealthLogScreenState extends ConsumerState<HealthLogScreen> {
       runSpacing: 8,
       children: [
         ChoicePill(
-          onSky: true,
           selected: _selectedType == null,
           label: 'Tout',
           onSelected: (_) => setState(() => _selectedType = null),
         ),
         for (final t in HealthMeasurementType.values)
           ChoicePill(
-            onSky: true,
             selected: _selectedType == t,
             label: t.labelFr,
             onSelected: (_) => setState(() => _selectedType = t),
@@ -98,45 +98,50 @@ class _HealthLogScreenState extends ConsumerState<HealthLogScreen> {
     return SkyPage(
       header: SkyHeader(
         title: 'Carnet de suivi',
-        panel: chartItems.isEmpty
-            ? null
-            : Panel(
-                raised: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _HealthTrend(
-                      type: chartItems.first.type,
-                      items: chartItems,
-                      glucoseUnit: displayUnit,
-                      rangeDays: _rangeDays,
-                    ),
-                    const SizedBox(height: 14),
-                    period,
-                    const SizedBox(height: 14),
-                    PrimaryButton(
-                      label: 'Ajouter une mesure',
-                      icon: Icons.add,
-                      onPressed: addMeasurement,
-                    ),
-                  ],
+        subtitle: 'Prêt pour votre prochaine consultation.',
+        scene: Scenes.soignante,
+        panel: Panel(
+          raised: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              filters,
+              if (chartItems.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                _LastMeasurement(
+                  measurement: chartItems.last,
+                  glucoseUnit: displayUnit,
                 ),
-              ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            filters,
-            if (chartItems.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              _LastMeasurement(
-                measurement: chartItems.last,
-                glucoseUnit: displayUnit,
-              ),
+                const SizedBox(height: 16),
+                PrimaryButton(
+                  label: 'Ajouter une mesure',
+                  icon: Icons.add,
+                  onPressed: addMeasurement,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       children: [
+        if (chartItems.isNotEmpty) ...[
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _HealthTrend(
+                  type: chartItems.first.type,
+                  items: chartItems,
+                  glucoseUnit: displayUnit,
+                  rangeDays: _rangeDays,
+                ),
+                const SizedBox(height: 14),
+                period,
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         ...itemsAsync.when(
           loading: () => const [AppLoadingView()],
           error: (_, _) => [
@@ -180,11 +185,20 @@ class _HealthLogScreenState extends ConsumerState<HealthLogScreen> {
           for (final m in items)
             ListTile(
               contentPadding: const EdgeInsets.only(left: 16, right: 6),
-              leading: Icon(switch (m.type) {
-                HealthMeasurementType.bloodPressure => Icons.favorite_outline,
-                HealthMeasurementType.bloodGlucose => Icons.water_drop_outlined,
-                HealthMeasurementType.symptom => Icons.healing_outlined,
-              }),
+              leading: switch (m.type) {
+                HealthMeasurementType.bloodPressure => const IconBadge(
+                  Icons.favorite_outline,
+                  Hue.coral,
+                ),
+                HealthMeasurementType.bloodGlucose => const IconBadge(
+                  Icons.water_drop_outlined,
+                  Hue.sky,
+                ),
+                HealthMeasurementType.symptom => const IconBadge(
+                  Icons.healing_outlined,
+                  Hue.lilac,
+                ),
+              },
               title: Text(m.primaryDisplayValue(displayUnit)),
               subtitle: Text(
                 '${m.type.labelFr}, ${fmt.format(m.measuredAt)}'
@@ -215,7 +229,7 @@ class _HealthLogScreenState extends ConsumerState<HealthLogScreen> {
   }
 }
 
-/// La mesure la plus récente, en grand sur le ciel.
+/// La mesure la plus récente, en grand.
 class _LastMeasurement extends StatelessWidget {
   const _LastMeasurement({
     required this.measurement,
@@ -228,7 +242,7 @@ class _LastMeasurement extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final ink = SkyTones.of(context).ink;
+    final scheme = Theme.of(context).colorScheme;
     final m = measurement;
     final parts = switch (m.type) {
       HealthMeasurementType.bloodPressure => [
@@ -244,13 +258,17 @@ class _LastMeasurement extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Dernière mesure', style: text.titleSmall?.copyWith(color: ink)),
+        Text('Dernière mesure', style: text.titleSmall),
         const SizedBox(height: 6),
-        HeroNumber(parts.first, unit: parts.length > 1 ? parts.last : null),
+        HeroNumber(
+          parts.first,
+          unit: parts.length > 1 ? parts.last : null,
+          color: scheme.primary,
+        ),
         const SizedBox(height: 6),
         Text(
           DateFormat('EEEE d MMMM à HH:mm', 'fr_FR').format(m.measuredAt),
-          style: text.bodyLarge?.copyWith(color: ink),
+          style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
         ),
       ],
     );
@@ -275,13 +293,15 @@ class _HealthTrend extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
+    final second = AppTones.of(context).hues[Hue.coral]!.$2;
+
     // La seconde série se distingue par un trait pointillé et des points
     // carrés, pas seulement par sa couleur.
     LineChartBarData? series(
       double? Function(HealthMeasurementEntity) valueOf, {
       bool secondary = false,
     }) {
-      final color = secondary ? scheme.onSurfaceVariant : scheme.primary;
+      final color = secondary ? second : scheme.primary;
       final spots = [
         for (var i = 0; i < items.length; i++)
           if (valueOf(items[i]) case final value?) FlSpot(i.toDouble(), value),
@@ -347,7 +367,7 @@ class _HealthTrend extends StatelessWidget {
               ),
               _LegendEntry(
                 icon: Icons.square,
-                color: scheme.onSurfaceVariant,
+                color: second,
                 label: 'Diastolique (pointillé)',
               ),
             ],

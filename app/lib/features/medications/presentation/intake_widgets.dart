@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
@@ -69,13 +70,43 @@ class MedicationArt extends StatelessWidget {
   Widget build(BuildContext context) => Art(form.code, size: size);
 }
 
+/// Dessin du médicament dans un carré de couleur propre à sa forme.
+class MedicationTile extends StatelessWidget {
+  const MedicationTile(this.form, {super.key, required this.size});
+
+  final MedicationForm form;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = AppTones.of(context);
+    final hue = switch (form) {
+      MedicationForm.tablet => Hue.sky,
+      MedicationForm.capsule => Hue.sun,
+      MedicationForm.syrup => Hue.coral,
+      MedicationForm.injection => Hue.mint,
+      MedicationForm.drops => Hue.lilac,
+      MedicationForm.other => Hue.mint,
+    };
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.08),
+      decoration: BoxDecoration(
+        color: tones.hues[hue]!.$1,
+        borderRadius: BorderRadius.circular(size * 0.3),
+      ),
+      child: MedicationArt(form, size: size * 0.84),
+    );
+  }
+}
+
 /// L'information la plus importante de l'app, posée sur le ciel : quand
 /// prendre le prochain médicament.
 class NextIntakeSky extends StatelessWidget {
-  const NextIntakeSky({super.key, required this.intakes, required this.formOf});
+  const NextIntakeSky({super.key, required this.intakes});
 
   final List<IntakeLogEntity> intakes;
-  final MedicationForm Function(IntakeLogEntity) formOf;
 
   @override
   Widget build(BuildContext context) {
@@ -85,14 +116,13 @@ class NextIntakeSky extends StatelessWidget {
     final due = dueAt(intakes.first);
     final late = due.isBefore(now.subtract(const Duration(minutes: 1)));
     final delay = relativeDelay(due, now);
-    final showArt =
-        intakes.length == 1 &&
-        !hasLargeText(context) &&
-        MediaQuery.sizeOf(context).width >= 360;
+    final showScene = canShowScene(context);
+    final width = MediaQuery.sizeOf(context).width;
 
     return Padding(
-      padding: const EdgeInsets.only(left: 20, top: 14),
+      padding: const EdgeInsets.only(left: 20, top: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Column(
@@ -112,11 +142,21 @@ class NextIntakeSky extends StatelessWidget {
                   delay[0].toUpperCase() + delay.substring(1),
                   style: text.titleLarge?.copyWith(color: ink),
                 ),
+                const SizedBox(height: 26),
               ],
             ),
           ),
-          if (showArt)
-            MedicationArt(formOf(intakes.first), size: 158)
+          if (showScene)
+            Padding(
+              padding: const EdgeInsets.only(left: 6, right: 30),
+              child: Entrance(
+                offset: 28,
+                child: Scene(
+                  Scenes.mamie,
+                  width: (width * 0.45).clamp(130, 190).toDouble(),
+                ),
+              ),
+            )
           else
             const SizedBox(width: 20),
         ],
@@ -160,6 +200,10 @@ class NextIntakePanel extends StatelessWidget {
       children: [
         Row(
           children: [
+            if (!hasLargeText(context)) ...[
+              MedicationTile(formOf(intake), size: 72),
+              const SizedBox(width: 14),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,8 +223,6 @@ class NextIntakePanel extends StatelessWidget {
                 ],
               ),
             ),
-            if (intakes.length > 1 && !hasLargeText(context))
-              MedicationArt(formOf(intake), size: 68),
           ],
         ),
         const SizedBox(height: 16),
@@ -325,9 +367,85 @@ class _SegmentPainter extends CustomPainter {
       old.hatched != hatched;
 }
 
-/// Prises du jour en tuiles, sur deux colonnes si la place le permet.
-class IntakeGrid extends StatelessWidget {
-  const IntakeGrid({
+/// Avancement du jour, avec un mot d'encouragement : jamais de reproche.
+class DayProgressCard extends StatelessWidget {
+  const DayProgressCard({super.key, required this.intakes});
+
+  final List<IntakeLogEntity> intakes;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tones = AppTones.of(context);
+    final text = Theme.of(context).textTheme;
+    final taken = intakes.where((i) => i.status == IntakeStatus.taken).length;
+    final missed = intakes.any((i) => i.status == IntakeStatus.missed);
+    final done = taken == intakes.length;
+    final message = done
+        ? 'Bravo, votre journée est complète !'
+        : missed
+        ? 'Un oubli, cela arrive à tout le monde.'
+        : taken == 0
+        ? 'Une journée à votre rythme.'
+        : 'Un pas après l\'autre, continuez !';
+
+    return Panel(
+      child: Row(
+        children: [
+          if (!hasLargeText(context)) ...[
+            ExcludeSemantics(
+              child: SizedBox.square(
+                dimension: 72,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: taken / intakes.length),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 700),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, value, child) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CircularProgressIndicator(
+                        value: value,
+                        strokeWidth: 8,
+                        strokeCap: StrokeCap.round,
+                        color: tones.success,
+                        backgroundColor: tones.isSun
+                            ? Colors.transparent
+                            : scheme.surfaceContainerHighest,
+                      ),
+                      child!,
+                    ],
+                  ),
+                  child: Icon(
+                    done ? Icons.favorite : Icons.favorite_outline,
+                    size: 30,
+                    color: done ? tones.success : scheme.primary,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 18),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(message, style: text.titleSmall),
+                const SizedBox(height: 2),
+                DayBand(intakes: intakes),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Prises du jour le long d'un fil : une pastille d'état, puis la prise.
+class IntakeTimeline extends StatelessWidget {
+  const IntakeTimeline({
     super.key,
     required this.intakes,
     required this.formOf,
@@ -340,71 +458,117 @@ class IntakeGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final columns = needsStackedLayout(context) ? 1 : 2;
-    Widget tile(IntakeLogEntity intake, {required bool wide}) => IntakeTile(
+    final scheme = Theme.of(context).colorScheme;
+    final sorted = [...intakes]
+      ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+    Widget tile(IntakeLogEntity intake) => IntakeTile(
       intake: intake,
       form: formOf(intake),
-      wide: wide,
       onTap: () => onTap(intake),
     );
+    // Texte très agrandi : toute la largeur va aux mots.
+    if (hasLargeText(context)) {
+      return Column(
+        children: [
+          for (final (i, intake) in sorted.indexed) ...[
+            if (i > 0) const SizedBox(height: 12),
+            tile(intake),
+          ],
+        ],
+      );
+    }
     return Column(
       children: [
-        for (var i = 0; i < intakes.length; i += columns) ...[
-          if (i > 0) const SizedBox(height: 12),
-          if (columns == 1 || i + 1 == intakes.length)
-            tile(intakes[i], wide: true)
-          else
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: tile(intakes[i], wide: false)),
-                  const SizedBox(width: 12),
-                  Expanded(child: tile(intakes[i + 1], wide: false)),
-                ],
-              ),
+        for (final (i, intake) in sorted.indexed)
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 44,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (sorted.length > 1)
+                        Column(
+                          children: [
+                            for (final visible in [
+                              i > 0,
+                              i < sorted.length - 1,
+                            ])
+                              Expanded(
+                                child: Container(
+                                  width: 3,
+                                  color: visible
+                                      ? scheme.outlineVariant
+                                      : Colors.transparent,
+                                ),
+                              ),
+                          ],
+                        ),
+                      _StatusDot(intake.status),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: tile(intake),
+                  ),
+                ),
+              ],
             ),
-        ],
+          ),
       ],
     );
   }
 }
 
-/// Une prise : dessin, heure, médicament, état. Toute la tuile est touchable.
+class _StatusDot extends StatelessWidget {
+  const _StatusDot(this.status);
+
+  final IntakeStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (tone, icon) = intakeLook(status);
+    final (background, foreground) = toneColors(context, tone);
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: background,
+        border: Border.all(
+          color: AppTones.of(context).isSun
+              ? foreground
+              : Theme.of(context).scaffoldBackgroundColor,
+          width: AppTones.of(context).isSun ? 2 : 4,
+        ),
+      ),
+      child: ExcludeSemantics(child: Icon(icon, size: 20, color: foreground)),
+    );
+  }
+}
+
+/// Une prise : heure, médicament, état. Toute la tuile est touchable.
 class IntakeTile extends StatelessWidget {
   const IntakeTile({
     super.key,
     required this.intake,
     required this.form,
     required this.onTap,
-    this.wide = false,
   });
 
   final IntakeLogEntity intake;
   final MedicationForm form;
   final VoidCallback onTap;
 
-  /// Seule sur sa ligne : le dessin passe à gauche du texte.
-  final bool wide;
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final (tone, icon) = intakeLook(intake.status);
-    final muted = text.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
-    final art = MedicationArt(form, size: 72);
-    final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(formatTime(intake.scheduledAt), style: text.titleLarge),
-        Text(intake.medicationName, style: text.titleSmall),
-        Text(intake.dosageText, style: muted),
-        Text('quantité : ${intake.doseQuantityText}', style: muted),
-        const SizedBox(height: 10),
-        StatusBadge(tone: tone, icon: icon, label: intake.status.labelFr),
-      ],
-    );
     return Semantics(
       container: true,
       button: true,
@@ -418,21 +582,46 @@ class IntakeTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: wide
-                ? Row(
-                    children: [
-                      if (!hasLargeText(context)) ...[
-                        art,
-                        const SizedBox(width: 16),
-                      ],
-                      Expanded(child: details),
-                    ],
-                  )
-                : Column(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [art, const SizedBox(height: 8), details],
+                    children: [
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            formatTime(intake.scheduledAt),
+                            style: text.titleLarge,
+                          ),
+                          StatusBadge(
+                            tone: tone,
+                            icon: icon,
+                            label: intake.status.labelFr,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(intake.medicationName, style: text.titleSmall),
+                      Text(
+                        '${intake.dosageText}, quantité : ${intake.doseQuantityText}',
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                if (!hasLargeText(context)) ...[
+                  const SizedBox(width: 10),
+                  MedicationTile(form, size: 64),
+                ],
+              ],
+            ),
           ),
         ),
       ),

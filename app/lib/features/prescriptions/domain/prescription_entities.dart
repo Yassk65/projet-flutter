@@ -137,5 +137,5 @@ String buildPrescriptionConsentText({
       'ni la photo ni le texte de votre ordonnance.\n'
       '• L\'explication générée par IA est toujours affichée comme « non vérifiée » '
       'et ne remplace jamais un médecin ou un pharmacien.\n'
-      '• Vous pouvez révoquer ce consentement à tout moment dans Plus → Consentements.';
+      '• Vous pouvez révoquer ce consentement à tout moment dans Mon espace → Consentements.';
 }

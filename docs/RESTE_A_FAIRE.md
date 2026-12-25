@@ -49,9 +49,9 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 3. **Signature de l'APK** : sans fichier `app/android/key.properties`, l'APK release est signé avec la clé `debug`. Un keystore dédié est obligatoire avant toute distribution (voir [NOTICE_DEPLOIEMENT.md](NOTICE_DEPLOIEMENT.md)).
 4. **Avertissement Gradle sur `flutter_image_compress_common`** : le plugin applique encore le Kotlin Gradle Plugin classique (warning Flutter 3.50, sans blocage aujourd'hui ; à surveiller lors des mises à jour du plugin).
 5. **Rate limiter backend en mémoire** : le limiteur de requêtes (`SlidingWindowRateLimiter`) convient à un déploiement mono-processus SQLite ; si plusieurs workers uvicorn sont lancés, un stockage partagé serait nécessaire.
-6. **Bouton « Lire et donner mon accord » hors ligne sur Consentements** : l'octroi d'un consentement depuis `Plus → Consentements` requiert de joindre `/api/v1/health` pour lire le nom exact du fournisseur IA actif (choix de sécurité volontaire pour ne jamais consentir à l'aveugle).
+6. **Bouton « Lire et donner mon accord » hors ligne sur Consentements** : l'octroi d'un consentement depuis `Mon espace → Consentements` requiert de joindre `/api/v1/health` pour lire le nom exact du fournisseur IA actif (choix de sécurité volontaire pour ne jamais consentir à l'aveugle).
 7. **Couverture OpenStreetMap au Burkina Faso** : hors Ouagadougou et Bobo-Dioulasso, certaines pharmacies ou CSPS peuvent manquer dans OSM ; l'interface affiche un message explicite en cas de zone vide.
-8. **Changement de code PIN depuis `Plus`** : en V1, le PIN est créé au premier lancement (et réinitialisable uniquement via effacement total en cas d'oubli). Un écran dédié « Changer mon code PIN (en connaissant l'ancien) » peut être ajouté en amélioration V1.1.
+8. **Changement de code PIN depuis `Mon espace`** : en V1, le PIN est créé au premier lancement (et réinitialisable uniquement via effacement total en cas d'oubli). Un écran dédié « Changer mon code PIN (en connaissant l'ancien) » peut être ajouté en amélioration V1.1.
 
 ---
 
@@ -77,12 +77,12 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 ### C. Carnet de suivi (hors ligne)
 - [ ] En mode avion, saisir tension (ex. `130/82`, pouls `74`), glycémie en `g/L` (ex. `1.10`) et symptôme gravité `3/5`.
 - [ ] Vérifier le rejet d'une tension impossible (ex. systolique `70` / diastolique `120`) et d'une glycémie impossible (`50 g/L`).
-- [ ] Changer l'unité dans `Plus → Préférences` (`g/L` → `mg/dL` → `mmol/L`) et vérifier la conversion immédiate de l'historique et du graphique (`1.10 g/L` = `110 mg/dL` ≈ `6.1 mmol/L`).
+- [ ] Changer l'unité dans `Mon espace → Préférences` (`g/L` → `mg/dL` → `mmol/L`) et vérifier la conversion immédiate de l'historique et du graphique (`1.10 g/L` = `110 mg/dL` ≈ `6.1 mmol/L`).
 
 ### D. Backend + Scan d'ordonnance
 - [ ] Démarrer le backend (`AI_PROVIDER=fake`), lancer l'app en debug avec `--dart-define=API_URL=http://<IP_PC>:8000`.
 - [ ] **Scan hors ligne** : couper le réseau, prendre une photo d'ordonnance → vérifier qu'elle apparaît « En attente hors ligne ».
-- [ ] Rétablir le réseau, créer un compte dans `Plus → Compte`, lancer l'analyse :
+- [ ] Rétablir le réseau, créer un compte dans `Mon espace → Compte`, lancer l'analyse :
   - Vérifier l'affichage du **dialogue de consentement** nommant le fournisseur actif.
   - Refuser d'abord → vérifier qu'aucun envoi n'a lieu.
   - Accepter → vérifier l'écran de relecture avec **photo zoomable**, badge **« IA — Non vérifiée »**, champs illisibles marqués **« À vérifier »**, et **horaires vides** sur le médicament ambigu.

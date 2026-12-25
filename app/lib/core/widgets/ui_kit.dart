@@ -39,6 +39,31 @@ class Art extends StatelessWidget {
   );
 }
 
+/// Icône dans une pastille de couleur : chaque rubrique garde la sienne.
+class IconBadge extends StatelessWidget {
+  const IconBadge(this.icon, this.hue, {super.key, this.size = 44});
+
+  final IconData icon;
+  final Hue hue;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = AppTones.of(context);
+    final (background, foreground) = tones.hues[hue]!;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(size * 0.34),
+        border: tones.isSun ? Border.all(color: foreground, width: 2) : null,
+      ),
+      child: Icon(icon, size: size * 0.55, color: foreground),
+    );
+  }
+}
+
 /// Panneau arrondi, avec une ombre quand il est posé sur le ciel.
 class Panel extends StatelessWidget {
   const Panel({super.key, required this.child, this.raised = false});
@@ -60,9 +85,9 @@ class Panel extends StatelessWidget {
         boxShadow: raised && !sun && scheme.brightness == Brightness.light
             ? const [
                 BoxShadow(
-                  color: Color(0x47183254),
-                  offset: Offset(0, 18),
-                  blurRadius: 40,
+                  color: Color(0x33115052),
+                  offset: Offset(0, 16),
+                  blurRadius: 36,
                   spreadRadius: -12,
                 ),
               ]
@@ -721,8 +746,10 @@ class ChoiceTile<T> extends StatelessWidget {
     required this.options,
     required this.onChanged,
     this.help,
+    this.hue = Hue.mint,
   });
 
+  final Hue hue;
   final IconData icon;
   final String title;
   final String? help;
@@ -748,7 +775,7 @@ class ChoiceTile<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
+    leading: IconBadge(icon, hue),
     title: Text(title),
     subtitle: Text(options[value] ?? '$value'),
     trailing: const Icon(Icons.expand_more),
@@ -758,7 +785,7 @@ class ChoiceTile<T> extends StatelessWidget {
 
 /// Groupe de lignes dans une même carte, séparées par un filet.
 class TileGroup extends StatelessWidget {
-  const TileGroup({super.key, required this.children, this.indent = 56});
+  const TileGroup({super.key, required this.children, this.indent = 76});
 
   final List<Widget> children;
 

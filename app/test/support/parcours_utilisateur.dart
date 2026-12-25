@@ -11,9 +11,13 @@ Future<void> parcoursNouveauPatient(WidgetTester tester) async {
   Finder field(String label) => find.widgetWithText(TextField, label);
   Future<void> next() => tapVisible(tester, find.text('Continuer'));
 
-  // 1. Premier lancement : la mention médicale est obligatoire.
+  // 1. Premier lancement : pages de bienvenue, puis la mention médicale est obligatoire.
   await pumpUntilFound(tester, find.textContaining('Bienvenue sur'));
-  await next();
+  for (final title in ['Vos prises', 'Un carnet', 'Vos données,']) {
+    await tapVisible(tester, find.text('Suivant'));
+    await pumpUntilFound(tester, find.textContaining(title));
+  }
+  await tapVisible(tester, find.text('Commencer'));
   await pumpUntilFound(tester, find.byType(CheckboxListTile));
   await next();
   await pumpUntilFound(
@@ -42,7 +46,7 @@ Future<void> parcoursNouveauPatient(WidgetTester tester) async {
   await pumpUntilFound(tester, find.text('Bonjour Awa'));
 
   // 6. Ajout d'un médicament avec le rappel quotidien proposé.
-  await tapVisible(tester, find.text('Médicaments'));
+  await openTab(tester, 'Médicaments');
   await pumpUntilFound(tester, find.text('Ajouter un médicament'));
   await tapVisible(tester, find.text('Ajouter un médicament').last);
   await pumpUntilFound(tester, field('Nom du médicament *'));
@@ -54,14 +58,14 @@ Future<void> parcoursNouveauPatient(WidgetTester tester) async {
   await pumpUntilFound(tester, find.textContaining('Metformine'));
 
   // 7. La prochaine prise apparaît sur l'accueil (demain si l'heure est passée).
-  await tapVisible(tester, find.text("Aujourd'hui").last);
+  await openTab(tester, "Aujourd'hui");
   await pumpUntilFound(tester, find.textContaining('Metformine'));
 
   // 8. Mesure de tension dans le carnet.
   // Le message « enregistré » (4 s) couvrirait le bouton du bas de page.
   await tester.pump(const Duration(seconds: 5));
   await tester.pump(const Duration(seconds: 1));
-  await tapVisible(tester, find.text('Carnet'));
+  await openTab(tester, 'Carnet');
   await pumpUntilFound(tester, find.text('Aucune mesure sur cette période'));
   await tapVisible(tester, find.text('Ajouter une mesure'));
   await pumpUntilFound(tester, field('Systolique (mmHg) *'));
@@ -73,7 +77,7 @@ Future<void> parcoursNouveauPatient(WidgetTester tester) async {
   await pumpUntilFound(tester, find.textContaining('130/82'));
 
   // 9. Carte des soins : la pharmacie renvoyée par l'API est listée.
-  await tapVisible(tester, find.text('Carte'));
+  await openTab(tester, 'Carte');
   await pumpUntilFound(tester, find.text('Liste'));
   await tapVisible(tester, find.text('Liste'));
   await pumpUntilFound(tester, find.text('Pharmacie de test'));

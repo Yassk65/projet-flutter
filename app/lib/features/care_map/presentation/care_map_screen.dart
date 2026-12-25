@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/config/app_config.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
 import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
@@ -406,6 +407,7 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
       return _scrolling(
         AppEmptyView(
           icon: Icons.location_off_outlined,
+          scene: Scenes.centre,
           title: _canRetry
               ? 'Lieux non chargés'
               : 'Aucun lieu trouvé dans cette zone',

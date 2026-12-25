@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
@@ -19,7 +20,11 @@ class IntakeHistoryScreen extends ConsumerWidget {
     final day = DateFormat('EEEE d MMMM', 'fr_FR');
 
     return SkyPage(
-      header: const SkyHeader(back: true, title: 'Historique des prises'),
+      header: const SkyHeader(
+        back: true,
+        title: 'Historique des prises',
+        scene: Scenes.medicaments,
+      ),
       children: historyAsync.when(
         loading: () => const [AppLoadingView()],
         error: (_, _) => [

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
@@ -65,7 +66,11 @@ class ConsentsScreen extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return SkyPage(
-      header: const SkyHeader(back: true, title: 'Consentements'),
+      header: const SkyHeader(
+        back: true,
+        title: 'Consentements',
+        scene: Scenes.soignante,
+      ),
       children: consentsAsync.when(
         loading: () => const [AppLoadingView()],
         error: (_, _) => [

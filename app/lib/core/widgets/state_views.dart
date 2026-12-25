@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 
@@ -27,6 +28,7 @@ class StateMessage extends StatelessWidget {
     this.color,
     this.announce = false,
     this.inset = 8,
+    this.scene,
   });
 
   final IconData icon;
@@ -39,38 +41,52 @@ class StateMessage extends StatelessWidget {
   final bool announce;
   final double inset;
 
+  /// Illustration (`assets/scenes`) : remplace l'icône et centre le message.
+  final String? scene;
+
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    liveRegion: announce,
-    child: Padding(
-      padding: EdgeInsets.symmetric(horizontal: inset, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            icon,
-            size: 44,
-            color: color ?? Theme.of(context).colorScheme.onSurface,
+  Widget build(BuildContext context) {
+    final illustrated = scene != null && canShowScene(context);
+    return Semantics(
+      container: true,
+      liveRegion: announce,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: inset, vertical: 8),
+        child: DefaultTextStyle.merge(
+          textAlign: illustrated ? TextAlign.center : null,
+          child: Column(
+            crossAxisAlignment: illustrated
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
+            children: [
+              if (illustrated)
+                Entrance(child: Scene(scene!, width: 230))
+              else
+                Icon(
+                  icon,
+                  size: 44,
+                  color: color ?? Theme.of(context).colorScheme.primary,
+                ),
+              const SizedBox(height: 14),
+              HeadlineText(title, color: color),
+              if (message != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  message!,
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(color: color),
+                ),
+              ],
+              for (final (i, action) in actions.indexed) ...[
+                SizedBox(height: i == 0 ? 18 : 10),
+                action,
+              ],
+            ],
           ),
-          const SizedBox(height: 14),
-          HeadlineText(title, color: color),
-          if (message != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              message!,
-              style: Theme.of(context).textTheme.bodyLarge
-                  ?.copyWith(color: color),
-            ),
-          ],
-          for (final (i, action) in actions.indexed) ...[
-            SizedBox(height: i == 0 ? 18 : 10),
-            action,
-          ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// État chargement standard accessible.
@@ -94,7 +110,10 @@ class AppEmptyView extends StatelessWidget {
     this.actionLabel,
     this.actionIcon,
     this.onAction,
+    this.scene,
   });
+
+  final String? scene;
 
   final IconData icon;
   final String title;
@@ -108,6 +127,7 @@ class AppEmptyView extends StatelessWidget {
     icon: icon,
     title: title,
     message: subtitle,
+    scene: scene,
     actions: [
       if (actionLabel != null && onAction != null)
         PrimaryButton(

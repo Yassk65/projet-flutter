@@ -1,5 +1,7 @@
 # SANTÉ+ FASO : spécifications du nouveau design « Lumière du jour »
 
+> **Remplacé le 25/12/2026** par le design « Comme à la maison » (voir [DESIGN_UX.md](../DESIGN_UX.md), section 3). Ce document reste comme trace des mesures et des décisions précédentes.
+
 Idée : le ciel en haut de l'écran suit l'heure de la journée, un dessin montre la forme du médicament, et tout le reste est noir, blanc et calme. Les couleurs vives ne servent qu'aux états.
 
 ## 1. Statut

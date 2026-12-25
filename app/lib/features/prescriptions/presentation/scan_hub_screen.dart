@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/errors/app_failure.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
@@ -347,6 +348,7 @@ class _ScanHubScreenState extends ConsumerState<ScanHubScreen> {
                     ? const [
                         AppEmptyView(
                           icon: Icons.document_scanner_outlined,
+                          scene: Scenes.soignante,
                           title: 'Aucune ordonnance scannée',
                           subtitle: 'Vos photos resteront chiffrées sur ce téléphone.',
                         ),

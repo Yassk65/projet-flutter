@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
+import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
@@ -17,7 +19,7 @@ import 'package:sante_faso/features/settings_export/data/patient_data_exporter.d
 import 'package:sante_faso/features/settings_export/presentation/export_providers.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Onglet « Plus » : profil, compte, consentements, préférences (unité, thème,
+/// Onglet « Mon espace » : profil, compte, consentements, préférences (unité, thème,
 /// verrouillage automatique, délai oublié), export PDF/JSON, suppression totale
 /// (appareil + serveur), ressources OMS et mentions légales.
 class MoreScreen extends ConsumerStatefulWidget {
@@ -161,7 +163,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
     return SkyPage(
       header: SkyHeader(
-        title: 'Plus',
+        title: 'Mon espace',
+        subtitle: 'Vos réglages, vos proches, vos données.',
+        scene: Scenes.famille,
         actions: [
           SkyIconButton(
             tooltip: 'Verrouiller maintenant',
@@ -170,13 +174,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 ref.read(lockControllerProvider.notifier).lockNow(),
           ),
         ],
-        childInset: 12,
-        child: current == null
+        panel: current == null
             ? null
             : TileGroup(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.person_outline),
+                    leading: const IconBadge(Icons.person_outline, Hue.coral),
                     title: Text(current.displayName),
                     subtitle: Text(
                       current.conditions.isEmpty
@@ -224,6 +227,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               children: [
                 ChoiceTile<String>(
                   icon: Icons.brightness_6_outlined,
+                  hue: Hue.sun,
                   title: 'Affichage',
                   help: '« Plein soleil » met le contraste et la luminosité au maximum.',
                   value: profile.themeMode,
@@ -237,6 +241,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 ),
                 ChoiceTile<GlucoseDisplayUnit>(
                   icon: Icons.water_drop_outlined,
+                  hue: Hue.coral,
                   title: 'Unité de glycémie',
                   help: 'Choisissez celle affichée par votre lecteur.',
                   value: profile.preferredGlucoseUnit,
@@ -247,6 +252,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 ),
                 ChoiceTile<int>(
                   icon: Icons.schedule_outlined,
+                  hue: Hue.lilac,
                   title: 'Noter une prise « Oubliée »',
                   help: 'Après combien de temps sans réponse ?',
                   value: profile.missedDelayMinutes,
@@ -261,6 +267,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 ),
                 ChoiceTile<int>(
                   icon: Icons.timer_outlined,
+                  hue: Hue.sky,
                   title: 'Verrouillage automatique',
                   help: 'Quand vous quittez l\'application.',
                   value: profile.autoLockSeconds,
@@ -274,7 +281,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 ),
                 if (lockState.biometricAvailable)
                   SwitchListTile(
-                    secondary: const Icon(Icons.fingerprint),
+                    secondary: const IconBadge(Icons.fingerprint, Hue.mint),
                     title: const Text('Déverrouillage biométrique'),
                     subtitle: const Text('Le code PIN reste en secours'),
                     value: lockState.biometricEnabled,
@@ -288,20 +295,29 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             TileGroup(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.document_scanner_outlined),
+                  leading: const IconBadge(
+                    Icons.document_scanner_outlined,
+                    Hue.sky,
+                  ),
                   title: const Text('Mes ordonnances'),
                   trailing: chevron,
                   onTap: () => context.push('/scan'),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.account_circle_outlined),
+                  leading: const IconBadge(
+                    Icons.account_circle_outlined,
+                    Hue.lilac,
+                  ),
                   title: const Text('Compte (facultatif)'),
                   subtitle: const Text('Sert seulement à analyser une photo'),
                   trailing: chevron,
                   onTap: () => context.push('/account'),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.privacy_tip_outlined),
+                  leading: const IconBadge(
+                    Icons.privacy_tip_outlined,
+                    Hue.mint,
+                  ),
                   title: const Text('Consentements'),
                   subtitle: const Text(
                     'Autoriser ou refuser l\'envoi des photos',
@@ -315,19 +331,22 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             TileGroup(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.battery_saver_outlined),
+                  leading: const IconBadge(
+                    Icons.battery_saver_outlined,
+                    Hue.sun,
+                  ),
                   title: const Text('Mes rappels n\'arrivent pas'),
                   trailing: chevron,
                   onTap: () => context.push('/battery-guide'),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.menu_book_outlined),
+                  leading: const IconBadge(Icons.menu_book_outlined, Hue.sky),
                   title: const Text('Ressources médicales OMS'),
                   trailing: chevron,
                   onTap: () => context.push('/medical-references'),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.gavel_outlined),
+                  leading: const IconBadge(Icons.gavel_outlined, Hue.lilac),
                   title: const Text('Mentions légales et confidentialité'),
                   trailing: chevron,
                   onTap: () => context.push('/legal'),
@@ -338,16 +357,16 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             TileGroup(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.data_object),
+                  leading: const IconBadge(Icons.data_object, Hue.mint),
                   title: const Text('Copie complète (JSON)'),
                   subtitle: const Text('Sans vos clés ni votre code PIN'),
                   trailing: const Icon(Icons.share_outlined),
                   onTap: _exporting ? null : _exportJson,
                 ),
                 ListTile(
-                  leading: Icon(
+                  leading: const IconBadge(
                     Icons.delete_forever_outlined,
-                    color: scheme.error,
+                    Hue.coral,
                   ),
                   title: Text(
                     'Supprimer toutes mes données',

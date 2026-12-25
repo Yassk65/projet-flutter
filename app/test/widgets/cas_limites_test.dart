@@ -31,7 +31,7 @@ void main() {
     usePhoneSize(tester);
     final app = await pumpTestApp(tester, overpass: overpass);
     await unlock(tester);
-    await tapVisible(tester, find.text('Carte'));
+    await openTab(tester, 'Carte');
     await pumpUntilFound(tester, find.byTooltip('Ma position GPS'));
     return app;
   }

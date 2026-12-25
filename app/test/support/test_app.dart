@@ -197,6 +197,12 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pump();
 }
 
+/// Change d'onglet : les bulles fermées n'affichent que leur icône.
+Future<void> openTab(WidgetTester tester, String label) async {
+  await tester.tap(find.byTooltip(label));
+  await tester.pump();
+}
+
 /// Fait défiler la liste verticale au premier plan jusqu'à [finder].
 Future<void> scrollTo(WidgetTester tester, Finder finder) =>
     tester.scrollUntilVisible(

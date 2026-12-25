@@ -10,7 +10,7 @@ import '../support/visite_ecrans.dart';
 /// vérifiées dans `theme_contraste_test.dart`.
 bool _isNavBarContrast(String block) =>
     block.contains('Expected contrast ratio') &&
-    RegExp('label: "(Aujourd\'hui|Médicaments|Carnet|Carte|Plus)"')
+    RegExp('label: "(Aujourd\'hui|Médicaments|Carnet|Carte|Mon espace)"')
         .hasMatch(block);
 
 void main() {

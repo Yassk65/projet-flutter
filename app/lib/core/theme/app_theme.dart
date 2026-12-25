@@ -1,31 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Teintes d'accompagnement : elles rendent les rubriques reconnaissables, sans
+/// jamais porter une information à elles seules.
+enum Hue { coral, sun, mint, lilac, sky }
+
 /// Couleurs absentes de [ColorScheme].
 ///
-/// Le vert est réservé à « Pris / réussi » : il n'est jamais utilisé comme
-/// couleur de marque, pour qu'un bouton ne ressemble pas à un état validé.
+/// Le vert feuille est réservé à « Pris / réussi » ; la couleur de l'app est un
+/// vert de soin profond, toujours associé à un verbe d'action.
 class AppTones extends ThemeExtension<AppTones> {
   const AppTones({
     required this.success,
     required this.successContainer,
-    required this.navBar,
-    required this.onNavBarMuted,
+    required this.navBubble,
     required this.skyButton,
     required this.borderWidth,
+    required this.hues,
   });
 
   final Color success;
   final Color successContainer;
 
-  /// Barre du bas flottante, et ses entrées inactives.
-  final Color navBar;
-  final Color onNavBarMuted;
+  /// Bulle d'une destination inactive de la barre du bas.
+  final Color navBubble;
 
   /// Boutons ronds et puces posés sur le ciel.
   final Color skyButton;
 
   /// Épaisseur des contours : plus forte en mode plein soleil.
   final double borderWidth;
+
+  /// (fond, contenu) de chaque teinte.
+  final Map<Hue, (Color, Color)> hues;
 
   Color get onSuccessContainer => success;
 
@@ -94,8 +100,8 @@ class _FieldBorder extends OutlineInputBorder {
   }) => super.paint(canvas, rect, textDirection: textDirection);
 }
 
-/// Thèmes « Lumière du jour » (voir `docs/maquettes/SPECIFICATIONS.md`),
-/// vérifiés par `test/theme_contraste_test.dart` :
+/// Thèmes « Comme à la maison » : crème, vert de soin et touches de soleil et de
+/// corail. Vérifiés par `test/theme_contraste_test.dart` :
 /// - clair et sombre : textes ≥ 4,5:1 et contours de champs ≥ 3:1 (WCAG AA) ;
 /// - plein soleil : textes ≥ 7:1 (WCAG AAA), contours noirs épais.
 class AppTheme {
@@ -104,108 +110,129 @@ class AppTheme {
   static const fontFamily = 'Outfit';
 
   static ThemeData light() => _build(
-    page: const Color(0xFFF2F3F5),
+    page: const Color(0xFFFDF7EF),
     const ColorScheme(
       brightness: Brightness.light,
-      primary: Color(0xFF121316),
+      primary: Color(0xFF0A6656),
       onPrimary: Color(0xFFFFFFFF),
-      primaryContainer: Color(0xFFECEDF0),
-      onPrimaryContainer: Color(0xFF121316),
+      primaryContainer: Color(0xFFDDF1EC),
+      onPrimaryContainer: Color(0xFF084C41),
       secondary: Color(0xFF7A4300),
       onSecondary: Color(0xFFFFFFFF),
-      secondaryContainer: Color(0xFFFFEFD6),
-      onSecondaryContainer: Color(0xFF7A4300),
-      error: Color(0xFFB3191F),
+      secondaryContainer: Color(0xFFFFEBC8),
+      onSecondaryContainer: Color(0xFF6E3D00),
+      error: Color(0xFFB3261E),
       onError: Color(0xFFFFFFFF),
-      errorContainer: Color(0xFFFDE5E4),
-      onErrorContainer: Color(0xFFB3191F),
+      errorContainer: Color(0xFFFFE4DF),
+      onErrorContainer: Color(0xFFA32018),
       surface: Color(0xFFFFFFFF),
-      onSurface: Color(0xFF121316),
-      surfaceContainerHighest: Color(0xFFECEDF0),
-      onSurfaceVariant: Color(0xFF55585F),
-      outline: Color(0xFF74777F),
-      outlineVariant: Color(0xFFDDDEE2),
-      inverseSurface: Color(0xFF121316),
+      onSurface: Color(0xFF17292B),
+      surfaceContainerHighest: Color(0xFFF3ECE2),
+      onSurfaceVariant: Color(0xFF52605F),
+      outline: Color(0xFF75827F),
+      outlineVariant: Color(0xFFEAE2D6),
+      inverseSurface: Color(0xFF17383A),
       onInverseSurface: Color(0xFFFFFFFF),
     ),
     const AppTones(
-      success: Color(0xFF0A6B3B),
-      successContainer: Color(0xFFDFF3E6),
-      navBar: Color(0xFF121316),
-      onNavBarMuted: Color(0xFFC9CBD1),
+      success: Color(0xFF1B6B36),
+      successContainer: Color(0xFFE0F3DC),
+      navBubble: Color(0xFFFFFFFF),
       skyButton: Color(0xFFFFFFFF),
       borderWidth: 1.5,
+      hues: {
+        Hue.coral: (Color(0xFFFFE1D6), Color(0xFF98391A)),
+        Hue.sun: (Color(0xFFFFEDC2), Color(0xFF714600)),
+        Hue.mint: (Color(0xFFD3F0E8), Color(0xFF0A5A4C)),
+        Hue.lilac: (Color(0xFFE9E3FC), Color(0xFF4C3A97)),
+        Hue.sky: (Color(0xFFDAECFA), Color(0xFF1D4F85)),
+      },
     ),
   );
 
   static ThemeData dark() => _build(
-    page: const Color(0xFF0C0D0F),
+    page: const Color(0xFF0E1819),
     const ColorScheme(
       brightness: Brightness.dark,
-      primary: Color(0xFFF5F5F7),
-      onPrimary: Color(0xFF121316),
-      primaryContainer: Color(0xFF2A2C31),
-      onPrimaryContainer: Color(0xFFF5F5F7),
+      primary: Color(0xFF8BDCC8),
+      onPrimary: Color(0xFF06302A),
+      primaryContainer: Color(0xFF213A3B),
+      onPrimaryContainer: Color(0xFFD2F2EC),
       secondary: Color(0xFFFFD08A),
       onSecondary: Color(0xFF402D10),
       secondaryContainer: Color(0xFF402D10),
       onSecondaryContainer: Color(0xFFFFD08A),
       error: Color(0xFFFFB4AB),
-      onError: Color(0xFF1A1B1F),
-      errorContainer: Color(0xFF4E1A1B),
+      onError: Color(0xFF3B0B08),
+      errorContainer: Color(0xFF4E1F1B),
       onErrorContainer: Color(0xFFFFB4AB),
-      surface: Color(0xFF1A1B1F),
-      onSurface: Color(0xFFF5F5F7),
-      surfaceContainerHighest: Color(0xFF2A2C31),
-      onSurfaceVariant: Color(0xFFBBBEC6),
-      outline: Color(0xFF8C9099),
-      outlineVariant: Color(0xFF33353B),
-      inverseSurface: Color(0xFFF5F5F7),
-      onInverseSurface: Color(0xFF121316),
+      surface: Color(0xFF182627),
+      onSurface: Color(0xFFF4F1EA),
+      surfaceContainerHighest: Color(0xFF263839),
+      onSurfaceVariant: Color(0xFFB9C6C4),
+      outline: Color(0xFF879694),
+      outlineVariant: Color(0xFF2C3E3F),
+      inverseSurface: Color(0xFFF4F1EA),
+      onInverseSurface: Color(0xFF17292B),
     ),
     const AppTones(
-      success: Color(0xFF7FDCA4),
-      successContainer: Color(0xFF123A25),
-      navBar: Color(0xFF26282D),
-      onNavBarMuted: Color(0xFFC9CBD1),
-      skyButton: Color(0xFF26282D),
+      success: Color(0xFF9BDD9F),
+      successContainer: Color(0xFF1B3D24),
+      navBubble: Color(0xFF223334),
+      skyButton: Color(0xFF223536),
       borderWidth: 1.5,
+      hues: {
+        Hue.coral: (Color(0xFF4A2A20), Color(0xFFFFB99F)),
+        Hue.sun: (Color(0xFF423312), Color(0xFFFFD98C)),
+        Hue.mint: (Color(0xFF163E3A), Color(0xFF93E2D3)),
+        Hue.lilac: (Color(0xFF312A54), Color(0xFFD2C7FF)),
+        Hue.sky: (Color(0xFF1C354E), Color(0xFFACD3FA)),
+      },
     ),
   );
 
+  static const _black = Color(0xFF000000);
+  static const _white = Color(0xFFFFFFFF);
+
   /// Mode plein soleil : noir sur blanc, aucun gris, contours épais.
   static ThemeData sun() => _build(
-    page: const Color(0xFFFFFFFF),
+    page: _white,
     const ColorScheme(
       brightness: Brightness.light,
-      primary: Color(0xFF000000),
-      onPrimary: Color(0xFFFFFFFF),
-      primaryContainer: Color(0xFFFFFFFF),
-      onPrimaryContainer: Color(0xFF000000),
+      primary: _black,
+      onPrimary: _white,
+      primaryContainer: _white,
+      onPrimaryContainer: _black,
       secondary: Color(0xFF4A2600),
-      onSecondary: Color(0xFFFFFFFF),
-      secondaryContainer: Color(0xFFFFFFFF),
+      onSecondary: _white,
+      secondaryContainer: _white,
       onSecondaryContainer: Color(0xFF4A2600),
       error: Color(0xFF7A0008),
-      onError: Color(0xFFFFFFFF),
-      errorContainer: Color(0xFFFFFFFF),
+      onError: _white,
+      errorContainer: _white,
       onErrorContainer: Color(0xFF7A0008),
-      surface: Color(0xFFFFFFFF),
-      onSurface: Color(0xFF000000),
-      surfaceContainerHighest: Color(0xFFFFFFFF),
-      onSurfaceVariant: Color(0xFF000000),
-      outline: Color(0xFF000000),
-      outlineVariant: Color(0xFF000000),
-      inverseSurface: Color(0xFF000000),
-      onInverseSurface: Color(0xFFFFFFFF),
+      surface: _white,
+      onSurface: _black,
+      surfaceContainerHighest: _white,
+      onSurfaceVariant: _black,
+      outline: _black,
+      outlineVariant: _black,
+      inverseSurface: _black,
+      onInverseSurface: _white,
     ),
     const AppTones(
       success: Color(0xFF003D1C),
-      successContainer: Color(0xFFFFFFFF),
-      navBar: Color(0xFF000000),
-      onNavBarMuted: Color(0xFFFFFFFF),
-      skyButton: Color(0xFFFFFFFF),
+      successContainer: _white,
+      navBubble: _white,
+      skyButton: _white,
       borderWidth: 2,
+      hues: {
+        Hue.coral: (_white, _black),
+        Hue.sun: (_white, _black),
+        Hue.mint: (_white, _black),
+        Hue.lilac: (_white, _black),
+        Hue.sky: (_white, _black),
+      },
     ),
   );
 

@@ -130,7 +130,7 @@ abstract class AppLocalizations {
   /// No description provided for @navMore.
   ///
   /// In fr, this message translates to:
-  /// **'Plus'**
+  /// **'Mon espace'**
   String get navMore;
 
   /// No description provided for @commonContinue.
@@ -250,20 +250,62 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingWelcomeBody.
   ///
   /// In fr, this message translates to:
-  /// **'Suivez vos médicaments hors ligne, tenez votre carnet de tension et glycémie, scannez vos ordonnances avec prudence et trouvez un centre de santé à proximité.'**
+  /// **'Un endroit calme et sûr pour prendre soin de vous et de ceux que vous aimez.'**
   String get onboardingWelcomeBody;
 
-  /// No description provided for @onboardingOfflineHighlight.
+  /// No description provided for @introNext.
   ///
   /// In fr, this message translates to:
-  /// **'Fonctionne sans internet ni compte pour vos rappels et votre carnet.'**
-  String get onboardingOfflineHighlight;
+  /// **'Suivant'**
+  String get introNext;
 
-  /// No description provided for @onboardingPrivacyHighlight.
+  /// No description provided for @introStart.
   ///
   /// In fr, this message translates to:
-  /// **'Vos données restent chiffrées sur votre téléphone.'**
-  String get onboardingPrivacyHighlight;
+  /// **'Commencer'**
+  String get introStart;
+
+  /// No description provided for @introSkip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passer'**
+  String get introSkip;
+
+  /// No description provided for @introRemindersTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos prises, à l\'heure'**
+  String get introRemindersTitle;
+
+  /// No description provided for @introRemindersBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un rappel discret, même sans internet. Aucun nom de médicament ne s\'affiche sur l\'écran verrouillé.'**
+  String get introRemindersBody;
+
+  /// No description provided for @introLogTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un carnet pour le médecin'**
+  String get introLogTitle;
+
+  /// No description provided for @introLogBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Notez tension, glycémie et symptômes. Montrez-les en un geste à la consultation.'**
+  String get introLogBody;
+
+  /// No description provided for @introPrivacyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos données, à l\'abri'**
+  String get introPrivacyTitle;
+
+  /// No description provided for @introPrivacyBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos données restent chiffrées sur votre téléphone, protégées par votre code. Aucun compte n\'est obligatoire.'**
+  String get introPrivacyBody;
 
   /// No description provided for @onboardingLegalTitle.
   ///
@@ -460,7 +502,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Déverrouiller SANTÉ+ FASO'**
+  /// **'Bon retour chez vous'**
   String get lockTitle;
 
   /// No description provided for @lockSubtitle.

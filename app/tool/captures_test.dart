@@ -20,6 +20,13 @@ void repaintAll(RenderObject object) {
   object.visitChildren(repaintAll);
 }
 
+/// Décode les images affichées : l'horloge des tests ne le fait pas seule.
+Future<void> precacheScenes(WidgetTester tester) => tester.runAsync(() async {
+  for (final e in find.byType(Image).evaluate().toList()) {
+    await precacheImage((e.widget as Image).image, e);
+  }
+});
+
 void main() => config.testExecutable(() async {
   final root = Platform.environment['FLUTTER_ROOT'];
   final icons = File(
@@ -72,6 +79,7 @@ void main() => config.testExecutable(() async {
     );
     if (shots.keys.first == 'verrouillage') {
       await pumpUntilFound(tester, find.text('Code PIN'));
+      await precacheScenes(tester);
       await tester.pump(const Duration(seconds: 1));
       return snap(tester, 'verrouillage');
     }
@@ -82,13 +90,16 @@ void main() => config.testExecutable(() async {
       router.go(route.replaceAll('{scan}', scanId));
       await pumpUntilFound(tester, find.textContaining(text));
       await tester.pump();
-      await tester.runAsync(() async {
-        for (final e in find.byType(Image).evaluate().toList()) {
-          await precacheImage((e.widget as Image).image, e);
-        }
-      });
+      await precacheScenes(tester);
       await tester.pump(const Duration(seconds: 1));
       await snap(tester, name);
+      if (name == 'aujourdhui' || name == 'aujourdhui_sombre') {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+        await tester.pump(const Duration(seconds: 1));
+        await precacheScenes(tester);
+        await tester.pump(const Duration(seconds: 1));
+        await snap(tester, '${name}_suite');
+      }
     }
   }
 
@@ -149,6 +160,12 @@ void main() => config.testExecutable(() async {
     }, textScale: 2),
   );
   testWidgets(
+    'petit téléphone',
+    (t) => capture(t, 'light', const Size(320, 640), {
+      'petit_medicaments': ('/medications', 'Amlodipine'),
+    }),
+  );
+  testWidgets(
     'verrouillage',
     (t) => capture(t, 'light', phone, {'verrouillage': ('', '')}),
   );
@@ -159,13 +176,28 @@ void main() => config.testExecutable(() async {
     tester.view.viewPadding = const FakeViewPadding(top: 56);
     addTearDown(tester.view.reset);
     await pumpTestApp(tester, withProfile: false);
-    await pumpUntilFound(tester, find.text('Continuer'));
-    await tester.runAsync(() async {
-      for (final e in find.byType(Image).evaluate().toList()) {
-        await precacheImage((e.widget as Image).image, e);
-      }
-    });
+    await precacheScenes(tester);
+    // Quatre instants de l'ouverture animée.
+    for (final (i, ms) in const [300, 800, 500, 1100].indexed) {
+      await tester.pump(Duration(milliseconds: ms));
+      await snap(tester, 'ouverture_${i + 1}');
+    }
+    await pumpUntilFound(tester, find.text('Suivant'));
+    await precacheScenes(tester);
     await tester.pump(const Duration(seconds: 1));
     await snap(tester, 'premier_lancement');
+    for (var i = 2; i <= 4; i++) {
+      await tester.tap(find.text('Suivant'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await precacheScenes(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await snap(tester, 'bienvenue_$i');
+    }
+    await tester.tap(find.text('Commencer'));
+    await pumpUntilFound(tester, find.text('Étape 1 sur 5'));
+    await precacheScenes(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await snap(tester, 'premiere_etape');
   });
 });

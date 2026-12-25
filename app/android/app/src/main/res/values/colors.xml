@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Première couleur de l'écran d'accueil animé (splash_screen.dart) : aucun flash au démarrage. -->
+    <color name="splash_background">#0E7262</color>
+    <color name="icon_background">#0E7262</color>
+</resources>

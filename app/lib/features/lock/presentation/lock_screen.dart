@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
-import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
 import 'package:sante_faso/l10n/app_localizations.dart';
@@ -93,18 +93,30 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       children: [
         PageText(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               HeadlineText(l10n.lockTitle, color: ink),
               const SizedBox(height: 6),
               Text(
                 l10n.lockSubtitle,
+                textAlign: TextAlign.center,
                 style: text.bodyLarge?.copyWith(color: ink),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        // La famille se tient derrière la porte d'entrée.
+        if (canShowScene(context))
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: Center(
+              child: Entrance(
+                offset: 40,
+                child: Scene(Scenes.famille, width: 290),
+              ),
+            ),
+          )
+        else
+          const SizedBox(height: 20),
         Panel(
           raised: true,
           child: Column(
@@ -161,39 +173,13 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         ),
         // Éloigné du bouton principal, et neutre : il mène à une
         // explication, l'effacement demande deux confirmations.
-        const SizedBox(height: 32),
+        const SizedBox(height: 20),
         Center(
           child: TextButton(
             style: TextButton.styleFrom(foregroundColor: ink),
             onPressed: state.isBusy ? null : () => _confirmResetFlow(context),
             child: Text(l10n.lockForgotPin),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Affiché pendant l'ouverture de la base chiffrée.
-class OpeningScreen extends StatelessWidget {
-  const OpeningScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = SkyTones.of(context).ink;
-    return _SkyScreen(
-      children: [
-        StateMessage(
-          icon: Icons.schedule,
-          title: 'Ouverture sécurisée…',
-          color: ink,
-          announce: true,
-          actions: [
-            LinearProgressIndicator(
-              color: ink,
-              backgroundColor: ink.withValues(alpha: 0.2),
-            ),
-          ],
         ),
       ],
     );

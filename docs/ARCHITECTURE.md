@@ -137,7 +137,7 @@ Chaque fonctionnalité (`features/<nom>/`) contient ses couches :
 
 - Largeur < 600 dp : barre de navigation en bas.
 - Largeur ≥ 600 dp (tablette, téléphone en paysage) : rail de navigation latéral.
-- Thème automatique, clair, sombre ou « Plein soleil » (contraste 7:1 et luminosité maximale), choisi dans `Plus → Préférences`.
+- Thème automatique, clair, sombre ou « Plein soleil » (contraste 7:1 et luminosité maximale), choisi dans `Mon espace → Préférences`.
 - Conception détaillée, système de design et audit : [DESIGN_UX.md](DESIGN_UX.md).
 
 ---

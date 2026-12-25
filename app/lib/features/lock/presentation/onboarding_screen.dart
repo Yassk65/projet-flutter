@@ -2,16 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
+import 'package:sante_faso/features/lock/presentation/intro_carousel.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
 import 'package:sante_faso/features/profile/domain/patient_profile.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
 import 'package:sante_faso/l10n/app_localizations.dart';
 
 /// Parcours guidé de premier lancement :
-/// 0. Présentation courte
+/// 0. Pages illustrées de bienvenue ([IntroCarousel])
 /// 1. Mention légale & sécurité médicale
 /// 2. Création du code PIN (avec avertissement sans porte dérobée)
 /// 3. Biométrie facultative
@@ -45,7 +47,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool _saving = false;
   String? _stepError;
 
-  static const int _totalSteps = 6;
+  /// Étapes à remplir : les pages de bienvenue ne comptent pas.
+  static const int _totalSteps = 5;
 
   @override
   void dispose() {
@@ -63,8 +66,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _stepError = null);
 
     switch (_step) {
-      case 0:
-        setState(() => _step = 1);
       case 1:
         if (!_legalAccepted) {
           setState(
@@ -176,36 +177,40 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_step == 0) {
+      return IntroCarousel(onDone: () => setState(() => _step = 1));
+    }
     final l10n = AppLocalizations.of(context);
     final lockState = ref.watch(lockControllerProvider);
     final text = Theme.of(context).textTheme;
     final ink = SkyTones.of(context).ink;
     final (title, body) = _stepHeading(l10n, lockState.biometricAvailable);
-    final art = switch (_step) {
-      1 => 'bouclier',
-      5 => 'cloche',
-      _ => null,
+    final scene = switch (_step) {
+      1 => Scenes.soignante,
+      2 || 3 => Scenes.securite,
+      4 => Scenes.mamie,
+      _ => Scenes.rappel,
     };
 
-    final isLast = _step == _totalSteps - 1;
+    final isLast = _step == _totalSteps;
     final next = PrimaryButton(
       label: isLast ? 'Terminer et ouvrir' : l10n.commonContinue,
       busyLabel: 'Enregistrement…',
       icon: isLast ? Icons.check : Icons.arrow_forward,
-      compact: _step > 0,
+      compact: true,
       busy: _saving,
       onPressed: _handleNext,
     );
 
     final progress = Semantics(
       container: true,
-      label: 'Étape ${_step + 1} sur $_totalSteps',
+      label: 'Étape $_step sur $_totalSteps',
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Étape ${_step + 1} sur $_totalSteps',
+            'Étape $_step sur $_totalSteps',
             style: text.titleSmall?.copyWith(color: ink),
           ),
           const SizedBox(height: 8),
@@ -217,7 +222,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: Container(
                     height: 10,
                     decoration: BoxDecoration(
-                      color: i <= _step ? ink : null,
+                      color: i < _step ? ink : null,
                       border: Border.all(color: ink, width: 2),
                       borderRadius: BorderRadius.circular(5),
                     ),
@@ -234,62 +239,53 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       // Une clé par étape : chaque étape commence en haut de page.
       key: ValueKey(_step),
       bottomBar: BottomActionBar(
-        child: _step == 0
-            ? next
-            : ButtonPair(
-                secondFlex: 2,
-                first: OutlinedButton(
-                  style: pageButtonStyle(context),
-                  onPressed: _saving
-                      ? null
-                      : () => setState(() {
-                          _stepError = null;
-                          _step--;
-                        }),
-                  child: Text(l10n.commonBack),
-                ),
-                second: next,
-              ),
+        child: ButtonPair(
+          secondFlex: 2,
+          first: OutlinedButton(
+            style: pageButtonStyle(context),
+            onPressed: _saving
+                ? null
+                : () => setState(() {
+                    _stepError = null;
+                    _step--;
+                  }),
+            child: Text(l10n.commonBack),
+          ),
+          second: next,
+        ),
       ),
       header: SkyHeader(
+        flush: canShowScene(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.appTitle, style: text.titleSmall?.copyWith(color: ink)),
-            const SizedBox(height: 14),
             progress,
             const SizedBox(height: 16),
-            if (_step == 0) ...[
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final size = hasLargeText(context)
-                      ? 64.0
-                      : (constraints.maxWidth / 3).clamp(64.0, 128.0);
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      for (final name in const ['capsule', 'syrup', 'tablet'])
-                        Art(name, size: size),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-            ],
             Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(child: HeadlineText(title, color: ink)),
-                if (art != null && !hasLargeText(context)) Art(art, size: 112),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: canShowScene(context) ? 26 : 0,
+                    ),
+                    child: HeadlineText(title, color: ink),
+                  ),
+                ),
+                if (canShowScene(context)) ...[
+                  const SizedBox(width: 8),
+                  Entrance(offset: 24, child: Scene(scene, width: 150)),
+                ],
               ],
             ),
-            if (body != null) ...[
-              const SizedBox(height: 6),
-              Text(body, style: text.bodyLarge?.copyWith(color: ink)),
-            ],
           ],
         ),
       ),
       children: [
+        if (body != null) ...[
+          PageText(child: Text(body, style: text.bodyLarge)),
+          const SizedBox(height: 16),
+        ],
         if (_stepError != null) ...[
           Notice.error(_stepError!),
           const SizedBox(height: 12),
@@ -302,7 +298,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// Titre et phrase de l'étape, posés sur le ciel.
   (String, String?) _stepHeading(AppLocalizations l10n, bool bioAvailable) =>
       switch (_step) {
-        0 => (l10n.onboardingWelcomeTitle, l10n.onboardingWelcomeBody),
         1 => (l10n.onboardingLegalTitle, null),
         2 => (l10n.onboardingPinTitle, l10n.onboardingPinSubtitle),
         3 => (
@@ -326,24 +321,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final text = Theme.of(context).textTheme;
 
     switch (_step) {
-      case 0:
-        return TileGroup(
-          children: [
-            _InfoRow(
-              icon: Icons.wifi_off,
-              text: l10n.onboardingOfflineHighlight,
-            ),
-            _InfoRow(
-              icon: Icons.verified_user_outlined,
-              text: l10n.onboardingPrivacyHighlight,
-            ),
-            const _InfoRow(
-              icon: Icons.notifications_active_outlined,
-              text: 'Notifications discrètes : aucun nom de médicament sur votre écran verrouillé.',
-            ),
-          ],
-        );
-
       case 1:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -541,17 +518,4 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         );
     }
   }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    title: Text(text, style: Theme.of(context).textTheme.bodyLarge),
-  );
 }
