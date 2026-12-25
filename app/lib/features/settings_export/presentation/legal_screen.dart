@@ -26,7 +26,8 @@ class LegalScreen extends StatelessWidget {
               'SANTÉ+ FASO accompagne au quotidien les patients chroniques du Burkina Faso '
               '(diabète, hypertension, drépanocytose, paludisme récurrent), leurs familles et leurs aidants : '
               'rappels de prises, carnet de suivi, lecture d\'ordonnance et carte des lieux de soins.\n'
-              'Application créée par Yassine Ouedraogo, Sadia Segda et Jordy Poda.',
+              'Application créée par Yassine Ouedraogo, Sadia Segda et Jordy Poda.\n'
+              'Contact : +00 000 000 000 000',
         ),
         const SizedBox(height: 12),
         const _SectionCard(
