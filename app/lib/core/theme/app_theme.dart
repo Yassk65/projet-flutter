@@ -35,7 +35,7 @@ class AppTones extends ThemeExtension<AppTones> {
 
   Color get onSuccessContainer => success;
 
-  /// Mode plein soleil : contours noirs, ni dégradé ni ombre.
+  /// Mode plein soleil : contours épais, aucune ombre.
   bool get isSun => borderWidth >= 2;
 
   static AppTones of(BuildContext context) =>
@@ -103,7 +103,7 @@ class _FieldBorder extends OutlineInputBorder {
 /// Thèmes « Comme à la maison » : crème, vert de soin et touches de soleil et de
 /// corail. Vérifiés par `test/theme_contraste_test.dart` :
 /// - clair et sombre : textes ≥ 4,5:1 et contours de champs ≥ 3:1 (WCAG AA) ;
-/// - plein soleil : textes ≥ 7:1 (WCAG AAA), contours noirs épais.
+/// - plein soleil : textes ≥ 7:1 (WCAG AAA), contours épais.
 class AppTheme {
   const AppTheme._();
 
@@ -193,45 +193,47 @@ class AppTheme {
 
   static const _black = Color(0xFF000000);
   static const _white = Color(0xFFFFFFFF);
+  static const _ink = Color(0xFF17292B);
 
-  /// Mode plein soleil : noir sur blanc, aucun gris, contours épais.
+  /// Mode plein soleil : le même design, avec des encres foncées, un texte noir
+  /// et des contours épais.
   static ThemeData sun() => _build(
     page: _white,
     const ColorScheme(
       brightness: Brightness.light,
-      primary: _black,
+      primary: Color(0xFF064A3E),
       onPrimary: _white,
-      primaryContainer: _white,
-      onPrimaryContainer: _black,
+      primaryContainer: Color(0xFFDDF1EC),
+      onPrimaryContainer: Color(0xFF05392F),
       secondary: Color(0xFF4A2600),
       onSecondary: _white,
-      secondaryContainer: _white,
+      secondaryContainer: Color(0xFFFFEBC8),
       onSecondaryContainer: Color(0xFF4A2600),
       error: Color(0xFF7A0008),
       onError: _white,
-      errorContainer: _white,
+      errorContainer: Color(0xFFFFE4DF),
       onErrorContainer: Color(0xFF7A0008),
       surface: _white,
       onSurface: _black,
-      surfaceContainerHighest: _white,
+      surfaceContainerHighest: Color(0xFFF3ECE2),
       onSurfaceVariant: _black,
-      outline: _black,
-      outlineVariant: _black,
+      outline: _ink,
+      outlineVariant: _ink,
       inverseSurface: _black,
       onInverseSurface: _white,
     ),
     const AppTones(
       success: Color(0xFF003D1C),
-      successContainer: _white,
+      successContainer: Color(0xFFE0F3DC),
       navBubble: _white,
       skyButton: _white,
       borderWidth: 2,
       hues: {
-        Hue.coral: (_white, _black),
-        Hue.sun: (_white, _black),
-        Hue.mint: (_white, _black),
-        Hue.lilac: (_white, _black),
-        Hue.sky: (_white, _black),
+        Hue.coral: (Color(0xFFFFE1D6), Color(0xFF6B2209)),
+        Hue.sun: (Color(0xFFFFEDC2), Color(0xFF4A2D00)),
+        Hue.mint: (Color(0xFFD3F0E8), Color(0xFF05392F)),
+        Hue.lilac: (Color(0xFFE9E3FC), Color(0xFF33237A)),
+        Hue.sky: (Color(0xFFDAECFA), Color(0xFF0E3560)),
       },
     ),
   );
@@ -275,7 +277,7 @@ class AppTheme {
         )
         .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
 
-    // En plein soleil les fonds teintés disparaissent : le contour les remplace.
+    // En plein soleil les fonds teintés se voient mal : un contour les entoure.
     final sunSide = tones.isSun
         ? BorderSide(color: scheme.outline, width: 2)
         : BorderSide.none;

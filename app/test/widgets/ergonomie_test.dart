@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/router/app_router.dart';
 import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
 import 'package:sante_faso/features/health_log/presentation/health_log_screen.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
 import 'package:sante_faso/features/medications/presentation/intake_widgets.dart';
@@ -28,10 +29,12 @@ void main() {
     );
     expect(theme().extension<AppTones>()!.borderWidth, 2);
     expect(theme().brightness, Brightness.light);
+    expect(find.byType(Scene), findsWidgets, reason: 'plein soleil illustré');
 
     await tester.tap(find.byTooltip('Quitter le mode plein soleil'));
     await pumpUntilFound(tester, find.byTooltip('Mode plein soleil'));
     expect(theme().brightness, Brightness.dark);
+    expect(find.byType(Scene), findsWidgets, reason: 'thème sombre illustré');
   });
 
   testWidgets('une prise validée par erreur peut être annulée', (tester) async {

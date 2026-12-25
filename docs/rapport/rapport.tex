@@ -475,7 +475,7 @@ Jamais la couleur seule & Chaque état associe une couleur, une icône et un mot
 \section{Accessibilité et conditions d'usage}
 
 \begin{itemize}[nosep]
-  \item \textbf{Mode plein soleil} : noir sur blanc, contours épais et luminosité maximale, activé d'une touche depuis l'accueil.
+  \item \textbf{Mode plein soleil} : texte noir sur fond blanc, encres foncées, contours épais et luminosité maximale, activé d'une touche depuis l'accueil.
   \item \textbf{Texte agrandi} jusqu'à 200~\%, sans contenu coupé ; les illustrations laissent alors la place aux mots.
   \item \textbf{Contrastes} des textes vérifiés par des tests : un rapport d'au moins 4,5 dans les thèmes clair et sombre, et de 7 en plein soleil.
   \item \textbf{Cibles tactiles} d'au moins 48~dp et étiquettes pour le lecteur d'écran TalkBack.
@@ -632,8 +632,7 @@ Base de données & Entièrement chiffrée (sqlite3mc), clé aléatoire de 256~bi
 Code PIN & Jamais stocké en clair : PBKDF2-HMAC-SHA256, 100\,000~itérations, sel aléatoire\\
 \rowcolor{creme}Essais répétés & Attente de 30~s après 5~échecs, puis jusqu'à 10~minutes\\
 Écran verrouillé & Aucun nom de médicament dans les notifications\\
-\rowcolor{creme}Captures d'écran & Bloquées dans la version de production\\
-Sauvegarde système & Désactivée, pour que le dossier ne parte pas dans le cloud\\
+\rowcolor{creme}Sauvegarde système & Désactivée, pour que le dossier ne parte pas dans le cloud\\
 \end{tabularx}
 \caption{Protection des données sur le téléphone}
 \end{table}
@@ -725,6 +724,7 @@ Maîtrise des données & Réalisé & Chiffrement, export et suppression\\
   \item La version iOS est préparée, mais n'a pas été compilée, faute de Mac.
   \item L'interface existe uniquement en français.
   \item Hors des grandes villes, certains lieux de soins peuvent manquer dans OpenStreetMap.
+  \item Les captures d'écran sont autorisées, pour les besoins de la démonstration. Le blocage devra être rétabli avant une diffusion publique.
   \item Le code PIN ne peut pas encore être modifié sans réinitialiser l'application.
 \end{itemize}
 

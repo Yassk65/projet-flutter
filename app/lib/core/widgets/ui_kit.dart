@@ -389,7 +389,7 @@ BoxDecoration _toneDecoration(BuildContext context, Tone tone, double radius) {
   return BoxDecoration(
     color: background,
     borderRadius: BorderRadius.circular(radius),
-    // En plein soleil les fonds teintés disparaissent : le contour prend le relais.
+    // En plein soleil les fonds teintés se voient mal : un contour les entoure.
     border: strong
         ? Border.all(
             color: radius > 16

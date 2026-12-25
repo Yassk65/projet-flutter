@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sante_faso/core/theme/app_theme.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 
 /// Illustrations de `assets/scenes`, dessinées pour l'app : la même famille et
@@ -28,11 +27,9 @@ abstract final class Scenes {
 }
 
 /// Vrai s'il reste de la place pour une illustration : le texte agrandi, les
-/// écrans très bas et le mode plein soleil passent avant le décor.
+/// écrans très bas passent avant le décor.
 bool canShowScene(BuildContext context) =>
-    !hasLargeText(context) &&
-    MediaQuery.sizeOf(context).height >= 480 &&
-    !AppTones.of(context).isSun;
+    !hasLargeText(context) && MediaQuery.sizeOf(context).height >= 480;
 
 /// Illustration décorative, ignorée par TalkBack.
 class Scene extends StatelessWidget {
