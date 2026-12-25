@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/errors/app_failure.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/prescriptions/presentation/prescription_providers.dart';
@@ -82,31 +83,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Future<void> _deleteServerAccountOnly() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Supprimer le compte serveur ?'),
-        content: const Text(
+    final confirm = await confirmDestructive(
+      context,
+      title: 'Supprimer le compte serveur ?',
+      message:
           'Votre compte et vos consentements côté serveur seront supprimés immédiatement. '
           'Vos données locales sur ce téléphone resteront intactes.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Supprimer le compte'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Supprimer le compte',
     );
-    if (confirm != true) return;
+    if (!confirm) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -131,126 +116,119 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final signedInAsync = ref.watch(signedInIdentifierProvider);
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Compte (scan IA)')),
-      body: signedInAsync.when(
-        loading: () => const AppLoadingView(),
-        error: (_, _) => AppErrorView(
-          message: 'Impossible de lire l\'état du compte.',
-          onRetry: () => ref.invalidate(signedInIdentifierProvider),
-        ),
-        data: (identifier) {
-          return PageList(
-            children: [
-              const Notice(
-                tone: Tone.info,
-                title: 'Compte facultatif',
-                message:
-                    'Il sert seulement à analyser une photo d\'ordonnance. '
-                    'Vos rappels et votre carnet restent sur ce téléphone.',
-              ),
-              const SizedBox(height: 12),
-              const _ServiceStatus(),
-              const SizedBox(height: 18),
-              if (identifier != null && identifier.isNotEmpty) ...[
-                Card(
-                  color: scheme.primaryContainer,
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.verified_user_outlined,
-                      color: scheme.onPrimaryContainer,
-                    ),
-                    title: Text(
-                      'Connecté en tant que',
-                      style: TextStyle(color: scheme.onPrimaryContainer),
-                    ),
-                    subtitle: Text(
-                      identifier,
-                      style: TextStyle(
-                        color: scheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _logout,
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Se déconnecter'),
-                ),
-                const SizedBox(height: 12),
-                TextButton.icon(
-                  onPressed: _busy ? null : _deleteServerAccountOnly,
-                  icon: Icon(Icons.delete_forever, color: scheme.error),
-                  label: Text(
-                    'Supprimer uniquement mon compte serveur',
-                    style: TextStyle(color: scheme.error),
-                  ),
-                ),
-              ] else ...[
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final (register, label) in const [
-                      (false, 'J\'ai un compte'),
-                      (true, 'Créer un compte'),
-                    ])
-                      ChoiceChip(
-                        selected: _isRegisterMode == register,
-                        label: Text(label),
-                        onSelected: (_) => setState(() {
-                          _isRegisterMode = register;
-                          _error = null;
-                        }),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _identifierController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email ou numéro de téléphone',
-                    prefixIcon: Icon(Icons.alternate_email),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: _hidePassword,
-                  decoration: InputDecoration(
-                    labelText: 'Mot de passe',
-                    helperText: '8 caractères au minimum',
-                    suffixIcon: IconButton(
-                      tooltip: _hidePassword
-                          ? 'Afficher le mot de passe'
-                          : 'Masquer le mot de passe',
-                      onPressed: () =>
-                          setState(() => _hidePassword = !_hidePassword),
-                      icon: Icon(
-                        _hidePassword ? Icons.visibility : Icons.visibility_off,
-                      ),
-                    ),
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Notice.error(_error!),
-                ],
-                const SizedBox(height: 18),
-                PrimaryButton(
-                  label: _isRegisterMode ? 'Créer mon compte' : 'Se connecter',
-                  busyLabel: 'Connexion au serveur…',
-                  icon: _isRegisterMode ? Icons.person_add : Icons.login,
-                  busy: _busy,
-                  onPressed: _submit,
+    return SkyPage(
+      header: const SkyHeader(back: true, title: 'Compte (scan IA)'),
+      children: signedInAsync.when(
+        loading: () => const [AppLoadingView()],
+        error: (_, _) => [
+          AppErrorView(
+            message: 'Impossible de lire l\'état du compte.',
+            onRetry: () => ref.invalidate(signedInIdentifierProvider),
+          ),
+        ],
+        data: (identifier) => [
+          const Notice(
+            tone: Tone.info,
+            title: 'Compte facultatif',
+            message:
+                'Il sert seulement à analyser une photo d\'ordonnance. '
+                'Vos rappels et votre carnet restent sur ce téléphone.',
+          ),
+          const SizedBox(height: 12),
+          const _ServiceStatus(),
+          const SizedBox(height: 18),
+          if (identifier != null && identifier.isNotEmpty) ...[
+            TileGroup(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.verified_user_outlined),
+                  title: const Text('Connecté en tant que'),
+                  subtitle: Text(identifier),
                 ),
               ],
+            ),
+            const SizedBox(height: 16),
+            SecondaryButton(
+              onPage: true,
+              onPressed: _busy ? null : _logout,
+              icon: Icons.logout,
+              label: 'Se déconnecter',
+            ),
+            const SizedBox(height: 10),
+            SecondaryButton(
+              onPage: true,
+              color: scheme.error,
+              onPressed: _busy ? null : _deleteServerAccountOnly,
+              icon: Icons.delete_forever_outlined,
+              label: 'Supprimer uniquement mon compte serveur',
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Notice.error(_error!),
             ],
-          );
-        },
+          ] else ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (register, label) in const [
+                  (false, 'J\'ai un compte'),
+                  (true, 'Créer un compte'),
+                ])
+                  ChoicePill(
+                    selected: _isRegisterMode == register,
+                    label: label,
+                    onSelected: (_) => setState(() {
+                      _isRegisterMode = register;
+                      _error = null;
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _identifierController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Email ou numéro de téléphone',
+                prefixIcon: Icon(Icons.alternate_email),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _passwordController,
+              obscureText: _hidePassword,
+              decoration: InputDecoration(
+                labelText: 'Mot de passe',
+                helperText: '8 caractères au minimum',
+                suffixIcon: IconButton(
+                  tooltip: _hidePassword
+                      ? 'Afficher le mot de passe'
+                      : 'Masquer le mot de passe',
+                  onPressed: () =>
+                      setState(() => _hidePassword = !_hidePassword),
+                  icon: Icon(
+                    _hidePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                ),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Notice.error(_error!),
+            ],
+            const SizedBox(height: 18),
+            PrimaryButton(
+              label: _isRegisterMode ? 'Créer mon compte' : 'Se connecter',
+              busyLabel: 'Connexion au serveur…',
+              icon: _isRegisterMode ? Icons.person_add_outlined : Icons.login,
+              busy: _busy,
+              onPressed: _submit,
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -4,8 +4,10 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
+import 'package:sante_faso/features/medications/presentation/intake_widgets.dart';
 import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
 
@@ -92,6 +94,7 @@ class MedicationsScreen extends ConsumerWidget {
     final action = await showAppSheet<VoidCallback>(
       context,
       title: med.name,
+      leading: MedicationArt(med.form, size: 56),
       children: (ctx) => [
         ListTile(
           leading: const Icon(Icons.history),
@@ -129,79 +132,73 @@ class MedicationsScreen extends ConsumerWidget {
     final medsAsync = ref.watch(medicationsListProvider);
     final hasMeds = medsAsync.value?.isNotEmpty ?? false;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Médicaments'),
+    return SkyPage(
+      header: SkyHeader(
+        title: 'Médicaments',
         actions: [
-          IconButton(
+          SkyIconButton(
             tooltip: 'Historique des prises',
+            icon: Icons.history,
             onPressed: () => context.push('/medications/history'),
-            icon: const Icon(Icons.history),
           ),
-          const SizedBox(width: 4),
         ],
+        // Liste vide : le bouton est déjà dans le message.
+        child: hasMeds
+            ? PrimaryButton(
+                label: 'Ajouter un médicament',
+                icon: Icons.add,
+                onPressed: () => context.push('/medications/new'),
+              )
+            : null,
       ),
-      // Liste vide : le bouton est déjà au centre de l'écran.
-      floatingActionButton: hasMeds
-          ? FloatingActionButton.extended(
-              heroTag: 'fab_medications',
-              onPressed: () => context.push('/medications/new'),
-              icon: const Icon(Icons.add),
-              label: const Text('Ajouter un médicament'),
-            )
-          : null,
-      body: PageList(
-        bottomPadding: hasMeds ? 104 : 24,
-        children: [
-          ...medsAsync.when(
-            loading: () => const [AppLoadingView()],
-            error: (_, _) => [
-              AppErrorView(
-                message: 'Impossible de charger vos médicaments.',
-                onRetry: () => ref.invalidate(medicationsListProvider),
-              ),
-            ],
-            data: (meds) => meds.isEmpty
-                ? [
-                    AppEmptyView(
-                      icon: Icons.medication_outlined,
-                      title: 'Aucun médicament enregistré',
-                      subtitle: 'Ajoutez vos traitements pour recevoir vos rappels, même sans internet.',
-                      actionLabel: 'Ajouter un médicament',
-                      onAction: () => context.push('/medications/new'),
+      children: [
+        ...medsAsync.when(
+          loading: () => const [AppLoadingView()],
+          error: (_, _) => [
+            AppErrorView(
+              message: 'Impossible de charger vos médicaments.',
+              onRetry: () => ref.invalidate(medicationsListProvider),
+            ),
+          ],
+          data: (meds) => meds.isEmpty
+              ? [
+                  AppEmptyView(
+                    icon: Icons.medication_outlined,
+                    title: 'Aucun médicament enregistré',
+                    subtitle: 'Ajoutez vos traitements pour recevoir vos rappels, même sans internet.',
+                    actionLabel: 'Ajouter un médicament',
+                    onAction: () => context.push('/medications/new'),
+                  ),
+                ]
+              : [
+                  for (final med in meds) ...[
+                    _MedicationCard(
+                      med: med,
+                      onEdit: () => context.push('/medications/edit/${med.id}'),
+                      onMore: () => _showMore(context, ref, med),
                     ),
-                  ]
-                : [
-                    for (final med in meds) ...[
-                      _MedicationCard(
-                        med: med,
-                        onEdit: () =>
-                            context.push('/medications/edit/${med.id}'),
-                        onMore: () => _showMore(context, ref, med),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
+                    const SizedBox(height: 12),
                   ],
-          ),
-          const SectionTitle('Vérifier mes rappels'),
-          TileGroup(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.notifications_active_outlined),
-                title: const Text('Envoyer un rappel de test'),
-                onTap: () => _sendTestNotification(context, ref),
-              ),
-              ListTile(
-                leading: const Icon(Icons.battery_saver_outlined),
-                title: const Text('Mes rappels n\'arrivent pas'),
-                subtitle: const Text('Régler l\'économie de batterie'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/battery-guide'),
-              ),
-            ],
-          ),
-        ],
-      ),
+                ],
+        ),
+        const SectionTitle('Vérifier mes rappels'),
+        TileGroup(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.notifications_active_outlined),
+              title: const Text('Envoyer un rappel de test'),
+              onTap: () => _sendTestNotification(context, ref),
+            ),
+            ListTile(
+              leading: const Icon(Icons.battery_saver_outlined),
+              title: const Text('Mes rappels n\'arrivent pas'),
+              subtitle: const Text('Régler l\'économie de batterie'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/battery-guide'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -217,6 +214,11 @@ class _MedicationCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onMore;
 
+  static final _tight = OutlinedButton.styleFrom(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    iconSize: 24,
+  );
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -229,14 +231,29 @@ class _MedicationCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(med.name, style: text.titleLarge),
-            Text(
-              '${med.dosageText} · ${med.form.labelFr}',
-              style: text.bodyLarge,
+            Row(
+              children: [
+                if (!hasLargeText(context)) ...[
+                  MedicationArt(med.form, size: 68),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(med.name, style: text.titleLarge),
+                      Text(
+                        '${med.dosageText} · ${med.form.labelFr}',
+                        style: muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             if (!med.isActive) ...[
               const SizedBox(height: 8),
@@ -251,15 +268,10 @@ class _MedicationCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Wrap(
-                  spacing: 10,
+                  spacing: 14,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      s.formattedTime,
-                      style: text.titleMedium?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
+                    Text(s.formattedTime, style: text.titleLarge),
                     Text(s.recurrenceSummaryFr, style: text.bodyMedium),
                   ],
                 ),
@@ -269,22 +281,24 @@ class _MedicationCard extends StatelessWidget {
               Text(med.instructions!, style: text.bodyMedium),
             ],
             const SizedBox(height: 4),
-            Text(period, style: muted),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 4,
-              children: [
-                TextButton.icon(
-                  onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Modifier'),
-                ),
-                TextButton.icon(
-                  onPressed: onMore,
-                  icon: const Icon(Icons.more_horiz),
-                  label: const Text('Autres actions'),
-                ),
-              ],
+            Text(
+              period,
+              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 14),
+            ButtonPair(
+              first: OutlinedButton.icon(
+                style: _tight,
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Modifier'),
+              ),
+              second: OutlinedButton.icon(
+                style: _tight,
+                onPressed: onMore,
+                icon: const Icon(Icons.more_horiz),
+                label: const Text('Autres actions'),
+              ),
             ),
           ],
         ),

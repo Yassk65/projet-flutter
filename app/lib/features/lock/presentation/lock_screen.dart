@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
+import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
 import 'package:sante_faso/l10n/app_localizations.dart';
@@ -60,47 +62,22 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   /// Double confirmation obligatoire avant réinitialisation complète (aucune porte dérobée).
   Future<void> _confirmResetFlow(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
-    final step1 = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.lockResetTitle),
-        content: Text(l10n.lockResetBody1),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.commonContinue),
-          ),
-        ],
-      ),
+    final step1 = await askConfirmation(
+      context,
+      title: l10n.lockResetTitle,
+      message: l10n.lockResetBody1,
+      cancelLabel: l10n.commonCancel,
+      confirmLabel: l10n.commonContinue,
     );
-    if (step1 != true || !context.mounted) return;
+    if (!step1 || !context.mounted) return;
 
-    final step2 = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirmation finale'),
-        content: Text(l10n.lockResetBody2),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.lockResetConfirmAction),
-          ),
-        ],
-      ),
+    final step2 = await confirmDestructive(
+      context,
+      title: 'Confirmation finale',
+      message: l10n.lockResetBody2,
+      confirmLabel: l10n.lockResetConfirmAction,
     );
-    if (step2 == true && mounted) {
+    if (step2 && mounted) {
       await ref.read(lockControllerProvider.notifier).resetAllLocalData();
     }
   }
@@ -109,99 +86,146 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(lockControllerProvider);
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final ink = SkyTones.of(context).ink;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Icon(Icons.lock_outline, size: 48, color: scheme.primary),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.lockTitle,
-                    textAlign: TextAlign.center,
-                    style: text.headlineSmall,
+    return _SkyScreen(
+      children: [
+        PageText(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              HeadlineText(l10n.lockTitle, color: ink),
+              const SizedBox(height: 6),
+              Text(
+                l10n.lockSubtitle,
+                style: text.bodyLarge?.copyWith(color: ink),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Panel(
+          raised: true,
+          child: Column(
+            children: [
+              TextField(
+                controller: _pinController,
+                enabled: !state.isBusy && !state.isLockedOut,
+                keyboardType: TextInputType.number,
+                obscureText: true,
+                maxLength: 6,
+                style: text.headlineMedium?.copyWith(letterSpacing: 10),
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                onSubmitted: (_) => _submitPin(),
+                decoration: InputDecoration(
+                  labelText: 'Code PIN',
+                  counterText: '',
+                  errorText: _tooShort
+                      ? 'Le code contient 4 à 6 chiffres.'
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (state.isLockedOut) ...[
+                Notice.error(
+                  l10n.lockCooldownMessage(
+                    state.lockoutRemaining.inSeconds.clamp(1, 3600),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.lockSubtitle,
-                    textAlign: TextAlign.center,
-                    style: text.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  TextField(
-                    controller: _pinController,
-                    enabled: !state.isBusy && !state.isLockedOut,
-                    keyboardType: TextInputType.number,
-                    obscureText: true,
-                    maxLength: 6,
-                    textAlign: TextAlign.center,
-                    style: text.headlineSmall?.copyWith(letterSpacing: 10),
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onSubmitted: (_) => _submitPin(),
-                    decoration: InputDecoration(
-                      labelText: 'Code PIN',
-                      counterText: '',
-                      errorText: _tooShort
-                          ? 'Le code contient 4 à 6 chiffres.'
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  if (state.isLockedOut) ...[
-                    Notice.error(
-                      l10n.lockCooldownMessage(
-                        state.lockoutRemaining.inSeconds.clamp(1, 3600),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ] else if (state.errorMessage != null) ...[
-                    Notice.error(state.errorMessage!),
-                    const SizedBox(height: 14),
-                  ],
-                  PrimaryButton(
-                    label: 'Déverrouiller',
-                    busyLabel: 'Vérification…',
-                    icon: Icons.lock_open,
-                    busy: state.isBusy,
-                    onPressed: state.isLockedOut ? null : _submitPin,
-                  ),
-                  if (state.biometricEnabled && state.biometricAvailable) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: state.isBusy
-                          ? null
-                          : () => ref
-                                .read(lockControllerProvider.notifier)
-                                .unlockWithBiometrics(),
-                      icon: const Icon(Icons.fingerprint),
-                      label: Text(l10n.lockUseBiometrics),
-                    ),
-                  ],
-                  // Éloigné du bouton principal, et neutre : il mène à une
-                  // explication, l'effacement demande deux confirmations.
-                  const SizedBox(height: 36),
-                  TextButton(
-                    onPressed: state.isBusy
-                        ? null
-                        : () => _confirmResetFlow(context),
-                    child: Text(l10n.lockForgotPin),
-                  ),
-                ],
+                ),
+                const SizedBox(height: 12),
+              ] else if (state.errorMessage != null) ...[
+                Notice.error(state.errorMessage!),
+                const SizedBox(height: 12),
+              ],
+              PrimaryButton(
+                label: 'Déverrouiller',
+                busyLabel: 'Vérification…',
+                busy: state.isBusy,
+                onPressed: state.isLockedOut ? null : _submitPin,
+              ),
+              if (state.biometricEnabled && state.biometricAvailable) ...[
+                const SizedBox(height: 10),
+                SecondaryButton(
+                  onPressed: state.isBusy
+                      ? null
+                      : () => ref
+                            .read(lockControllerProvider.notifier)
+                            .unlockWithBiometrics(),
+                  icon: Icons.fingerprint,
+                  label: l10n.lockUseBiometrics,
+                ),
+              ],
+            ],
+          ),
+        ),
+        // Éloigné du bouton principal, et neutre : il mène à une
+        // explication, l'effacement demande deux confirmations.
+        const SizedBox(height: 32),
+        Center(
+          child: TextButton(
+            style: TextButton.styleFrom(foregroundColor: ink),
+            onPressed: state.isBusy ? null : () => _confirmResetFlow(context),
+            child: Text(l10n.lockForgotPin),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Affiché pendant l'ouverture de la base chiffrée.
+class OpeningScreen extends StatelessWidget {
+  const OpeningScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = SkyTones.of(context).ink;
+    return _SkyScreen(
+      children: [
+        StateMessage(
+          icon: Icons.schedule,
+          title: 'Ouverture sécurisée…',
+          color: ink,
+          announce: true,
+          actions: [
+            LinearProgressIndicator(
+              color: ink,
+              backgroundColor: ink.withValues(alpha: 0.2),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Ciel sur tout l'écran, contenu centré en hauteur.
+class _SkyScreen extends StatelessWidget {
+  const _SkyScreen({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SkyBackground(
+      radius: 0,
+      child: SizedBox.expand(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/medications/presentation/intake_widgets.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
@@ -87,9 +88,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       subtitle: 'Dans combien de temps voulez-vous être rappelé ?',
       children: (ctx) => [
         for (final m in const [10, 30, 60]) ...[
-          OutlinedButton(
+          SecondaryButton(
             onPressed: () => Navigator.of(ctx).pop(m),
-            child: Text(m == 60 ? 'Dans 1 heure' : 'Dans $m minutes'),
+            label: m == 60 ? 'Dans 1 heure' : 'Dans $m minutes',
           ),
           const SizedBox(height: 10),
         ],
@@ -107,12 +108,22 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     );
   }
 
+  /// Une prise ne connaît que l'identifiant de son médicament.
+  MedicationForm _formOf(IntakeLogEntity intake) {
+    final meds = ref.read(medicationsListProvider).value ?? const [];
+    for (final med in meds) {
+      if (med.id == intake.medicationId) return med.form;
+    }
+    return MedicationForm.other;
+  }
+
   /// Réponse ou correction pour une prise de la liste.
   Future<void> _openIntake(IntakeLogEntity intake) async {
     final open = isOpenIntake(intake);
     final action = await showAppSheet<Future<void> Function(IntakeLogEntity)>(
       context,
       title: intake.medicationName,
+      leading: MedicationArt(_formOf(intake), size: 56),
       subtitle:
           '${formatTime(intake.scheduledAt)} · ${intake.dosageText} · Quantité : ${intake.doseQuantityText}',
       children: (ctx) => [
@@ -124,28 +135,28 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           ),
         if (open) ...[
           const SizedBox(height: 10),
-          OutlinedButton.icon(
+          SecondaryButton(
             onPressed: () => Navigator.of(ctx).pop(_snooze),
-            icon: const Icon(Icons.snooze),
-            label: const Text('Reporter'),
+            icon: Icons.snooze,
+            label: 'Reporter',
           ),
         ],
         if (intake.status != IntakeStatus.skipped &&
             intake.status != IntakeStatus.taken) ...[
           const SizedBox(height: 10),
-          OutlinedButton.icon(
+          SecondaryButton(
             onPressed: () => Navigator.of(ctx).pop(_markSkipped),
-            icon: const Icon(Icons.close),
-            label: const Text('Non pris'),
+            icon: Icons.close,
+            label: 'Non pris',
           ),
         ],
         if (intake.status == IntakeStatus.taken ||
             intake.status == IntakeStatus.skipped) ...[
           const SizedBox(height: 10),
-          OutlinedButton.icon(
+          SecondaryButton(
             onPressed: () => Navigator.of(ctx).pop(_reset),
-            icon: const Icon(Icons.undo),
-            label: const Text('Annuler cette réponse'),
+            icon: Icons.undo,
+            label: 'Annuler cette réponse',
           ),
         ],
       ],
@@ -156,133 +167,160 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(primaryProfileProvider).value;
-    final intakesAsync = ref.watch(todayIntakesProvider);
+    final intakes = ref.watch(todayIntakesProvider);
     final permission = ref.watch(notificationPermissionStatusProvider).value;
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Aujourd'hui"),
-        actions: [
-          const SunModeButton(),
-          IconButton(
-            tooltip: 'Actualiser les rappels',
-            onPressed: _reconcile,
-            icon: const Icon(Icons.refresh),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _reconcile,
-        child: PageList(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            if (profile != null)
-              Text('Bonjour ${profile.displayName}', style: text.headlineSmall),
-            Text(
-              DateFormat('EEEE d MMMM', 'fr_FR').format(DateTime.now()),
-              style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 16),
-            if (permission != null && !permission.isFullyOperational) ...[
-              Notice(
-                tone: Tone.danger,
-                icon: Icons.notifications_off_outlined,
-                title: permission.notificationsEnabled
-                    ? 'Vos rappels peuvent arriver en retard'
-                    : 'Vos rappels sont bloqués',
-                message: permission.notificationsEnabled
-                    ? 'Autorisez les alarmes exactes pour être prévenu à l\'heure.'
-                    : 'Autorisez les notifications pour être prévenu de vos prises.',
-                actions: [
-                  FilledButton(
-                    onPressed: () async {
-                      await ref
-                          .read(notificationServiceProvider)
-                          .requestPermissions();
-                      await _reconcile();
-                    },
-                    child: const Text('Autoriser'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => context.push('/battery-guide'),
-                    child: const Text('Aide batterie'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-            ],
-            ...intakesAsync.when(
-              loading: () => const [
-                AppLoadingView(message: 'Calcul des prises du jour…'),
-              ],
-              error: (_, _) => [
-                AppErrorView(
-                  message: 'Impossible de charger les prises du jour.',
-                  onRetry: () => ref.invalidate(todayIntakesProvider),
-                ),
-              ],
-              data: _buildDay,
-            ),
-            const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: () => context.push('/scan'),
-              icon: const Icon(Icons.document_scanner_outlined),
-              label: const Text('Scanner une ordonnance'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _buildDay(List<IntakeLogEntity> intakes) {
     final upcoming = nextDoseSentence(
       ref.watch(medicationsListProvider).value ?? const [],
       DateTime.now(),
     );
-    if (intakes.isEmpty && upcoming != null) {
-      return [
-        Notice(
-          tone: Tone.info,
-          icon: Icons.event_available,
-          title: 'Rien à prendre aujourd\'hui',
-          message: upcoming,
-        ),
-      ];
-    }
-    if (intakes.isEmpty) {
-      return [
-        AppEmptyView(
-          icon: Icons.medication_outlined,
-          title: 'Aucune prise prévue aujourd\'hui',
-          subtitle: 'Ajoutez un médicament pour recevoir un rappel à chaque prise, même sans internet.',
-          actionLabel: 'Ajouter un médicament',
-          onAction: () => context.push('/medications/new'),
-        ),
-      ];
-    }
+    final list = intakes.value ?? const <IntakeLogEntity>[];
+    final next = nextIntakes(list);
 
-    final next = nextIntakes(intakes);
+    return SkyPage(
+      onRefresh: _reconcile,
+      header: SkyHeader(
+        title: profile == null ? 'Bonjour' : 'Bonjour ${profile.displayName}',
+        titleStyle: Theme.of(context).textTheme.titleLarge,
+        subtitle: DateFormat('EEEE d MMMM', 'fr_FR').format(DateTime.now()),
+        actions: [
+          const SunModeButton(),
+          SkyIconButton(
+            tooltip: 'Actualiser les rappels',
+            icon: Icons.refresh,
+            onPressed: _reconcile,
+          ),
+        ],
+        childInset: next.isEmpty ? 20 : 0,
+        panel: next.isEmpty
+            ? null
+            : NextIntakePanel(
+                intakes: next,
+                formOf: _formOf,
+                onTaken: _markTaken,
+                onSnooze: _snooze,
+                onSkipped: _markSkipped,
+              ),
+        child: next.isEmpty
+            ? _buildSkyMessage(intakes, upcoming)
+            : NextIntakeSky(intakes: next, formOf: _formOf),
+      ),
+      children: [
+        if (permission != null && !permission.isFullyOperational)
+          Notice(
+            tone: Tone.danger,
+            icon: Icons.notifications_off_outlined,
+            title: permission.notificationsEnabled
+                ? 'Vos rappels peuvent arriver en retard'
+                : 'Vos rappels sont bloqués',
+            message: permission.notificationsEnabled
+                ? 'Autorisez les alarmes exactes pour être prévenu à l\'heure.'
+                : 'Autorisez les notifications pour être prévenu de vos prises.',
+            actions: [
+              FilledButton(
+                onPressed: () async {
+                  await ref
+                      .read(notificationServiceProvider)
+                      .requestPermissions();
+                  await _reconcile();
+                },
+                child: const Text('Autoriser'),
+              ),
+              OutlinedButton(
+                onPressed: () => context.push('/battery-guide'),
+                child: const Text('Aide batterie'),
+              ),
+            ],
+          ),
+        if (list.isNotEmpty) ..._buildDay(list, next),
+        const SizedBox(height: 12),
+        TileGroup(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.document_scanner_outlined, size: 28),
+              title: const Text('Scanner une ordonnance'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/scan'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Ce que dit le ciel quand il n'y a pas de prochaine prise.
+  Widget _buildSkyMessage(
+    AsyncValue<List<IntakeLogEntity>> intakes,
+    String? upcoming,
+  ) {
+    final ink = SkyTones.of(context).ink;
+    if (intakes.hasError && !intakes.hasValue) {
+      return StateMessage(
+        icon: Icons.error_outline,
+        title: 'Impossible de charger les prises du jour.',
+        color: ink,
+        inset: 0,
+        announce: true,
+        actions: [
+          PrimaryButton(
+            label: 'Réessayer',
+            icon: Icons.refresh,
+            onPressed: () => ref.invalidate(todayIntakesProvider),
+          ),
+        ],
+      );
+    }
+    if (!intakes.hasValue) {
+      return StateMessage(
+        icon: Icons.schedule,
+        title: 'Calcul des prises du jour…',
+        color: ink,
+        inset: 0,
+      );
+    }
+    if (intakes.requireValue.isNotEmpty) {
+      return StateMessage(
+        icon: Icons.check,
+        title: 'Rien d\'autre à prendre aujourd\'hui',
+        message:
+            upcoming ??
+            'Toutes les prises du jour sont passées ou ont une réponse.',
+        color: ink,
+        inset: 0,
+      );
+    }
+    if (upcoming != null) {
+      return StateMessage(
+        icon: Icons.check,
+        title: 'Rien à prendre aujourd\'hui',
+        message: upcoming,
+        color: ink,
+        inset: 0,
+      );
+    }
+    return StateMessage(
+      icon: Icons.medication_outlined,
+      title: 'Aucune prise prévue aujourd\'hui',
+      message:
+          'Ajoutez un médicament pour recevoir un rappel à chaque prise, '
+          'même sans internet.',
+      color: ink,
+      inset: 0,
+      actions: [
+        PrimaryButton(
+          label: 'Ajouter un médicament',
+          icon: Icons.add,
+          onPressed: () => context.push('/medications/new'),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _buildDay(
+    List<IntakeLogEntity> intakes,
+    List<IntakeLogEntity> next,
+  ) {
     final others = intakes.where((i) => !next.contains(i)).toList();
     return [
-      if (next.isEmpty)
-        Notice(
-          tone: Tone.success,
-          title: 'Rien d\'autre à prendre aujourd\'hui',
-          message:
-              upcoming ??
-              'Toutes les prises du jour sont passées ou ont une réponse.',
-        )
-      else
-        NextIntakePanel(
-          intakes: next,
-          onTaken: _markTaken,
-          onSnooze: _snooze,
-          onSkipped: _markSkipped,
-        ),
       SectionTitle(
         'Prises du jour',
         trailing: TextButton.icon(
@@ -291,24 +329,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           label: const Text('Historique'),
         ),
       ),
-      DayBand(intakes: intakes),
+      PageText(child: DayBand(intakes: intakes)),
+      const SizedBox(height: 16),
       if (intakes.any((i) => i.status == IntakeStatus.missed)) ...[
-        const SizedBox(height: 14),
         const Notice(
           tone: Tone.attention,
           title: 'Une prise a été oubliée',
-          message: 'Ne doublez jamais la dose suivante sans l\'avis d\'un médecin ou d\'un pharmacien.',
+          message:
+              'Ne doublez jamais la dose suivante sans l\'avis d\'un médecin '
+              'ou d\'un pharmacien.',
         ),
+        const SizedBox(height: 12),
       ],
-      if (others.isNotEmpty) ...[
-        const SizedBox(height: 14),
-        TileGroup(
-          children: [
-            for (final intake in others)
-              IntakeTile(intake: intake, onTap: () => _openIntake(intake)),
-          ],
-        ),
-      ],
+      if (others.isNotEmpty)
+        IntakeGrid(intakes: others, formOf: _formOf, onTap: _openIntake),
     ];
   }
 }

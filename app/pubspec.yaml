@@ -56,3 +56,15 @@ hooks:
 flutter:
   uses-material-design: true
   generate: true
+
+  assets:
+    - assets/images/
+    # Licence de la police, affichée dans les mentions légales du projet.
+    - assets/fonts/Outfit-OFL.txt
+
+  fonts:
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Regular.ttf
+        - asset: assets/fonts/Outfit-Bold.ttf
+          weight: 700

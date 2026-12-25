@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/errors/app_failure.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
@@ -82,86 +83,90 @@ class _PrescriptionReviewScreenState
     final p = _prescription;
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Relecture et validation')),
-      body: _loading
-          ? const AppLoadingView(message: 'Déchiffrement local de la photo…')
+    return SkyPage(
+      header: const SkyHeader(
+        back: true,
+        title: 'Relecture et validation',
+        art: 'ordonnance',
+      ),
+      children: _loading
+          ? const [AppLoadingView(message: 'Déchiffrement local de la photo…')]
           : _error != null || p == null
-          ? AppErrorView(
-              message: _error ?? 'Ordonnance introuvable.',
-              onRetry: _load,
-            )
-          : PageList(
-              children: [
-                Text(
+          ? [
+              AppErrorView(
+                message: _error ?? 'Ordonnance introuvable.',
+                onRetry: _load,
+              ),
+            ]
+          : [
+              PageText(
+                child: Text(
                   'Comparez chaque ligne à votre photo. Aucun rappel n\'est créé sans votre validation.',
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
-                const SizedBox(height: 12),
-                if (_decryptedPhoto != null) ...[
-                  Semantics(
-                    label: 'Photo de votre ordonnance',
-                    image: true,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: ColoredBox(
-                        color: scheme.surfaceContainerHighest,
-                        child: SizedBox(
-                          height: 240,
-                          width: double.infinity,
-                          child: _photo(),
-                        ),
+              ),
+              const SizedBox(height: 16),
+              if (_decryptedPhoto != null) ...[
+                Semantics(
+                  label: 'Photo de votre ordonnance',
+                  image: true,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(28),
+                    child: ColoredBox(
+                      color: scheme.surfaceContainerHighest,
+                      child: SizedBox(
+                        height: 240,
+                        width: double.infinity,
+                        child: _photo(),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _openPhoto,
-                      icon: const Icon(Icons.zoom_in),
-                      label: const Text('Agrandir la photo'),
-                    ),
-                  ),
-                ] else
-                  const Notice.error('Photo introuvable sur ce téléphone.'),
-                const SizedBox(height: 14),
-                MedicalDisclaimerBanner(
-                  message:
-                      p.aiDisclaimerText ??
-                      'Lecture automatique non vérifiée. '
-                          'En cas de doute, demandez à un médecin ou à un pharmacien.',
                 ),
-                if (p.aiSummary != null) ...[
-                  const SizedBox(height: 14),
-                  Notice(
-                    tone: Tone.neutral,
-                    title: 'Résumé automatique, non vérifié',
-                    message: p.aiSummary!,
-                  ),
-                ],
-                SectionTitle('Médicaments à valider (${p.items.length})'),
-                if (p.items.isEmpty)
-                  AppEmptyView(
-                    icon: Icons.image_search_outlined,
-                    title: 'Aucun médicament lu',
-                    subtitle: 'La photo est peut-être floue. Reprenez-la, ou ajoutez vos médicaments à la main.',
-                    actionLabel: 'Ajouter un médicament',
-                    onAction: () => context.push('/medications/new'),
-                  )
-                else
-                  for (final (index, item) in p.items.indexed) ...[
-                    _ReviewItemCard(
-                      key: ValueKey(item.id),
-                      position: '${index + 1} sur ${p.items.length}',
-                      prescriptionId: p.id,
-                      item: item,
-                      onValidated: _load,
-                    ),
-                    const SizedBox(height: 14),
-                  ],
+                const SizedBox(height: 10),
+                SecondaryButton(
+                  onPage: true,
+                  onPressed: _openPhoto,
+                  icon: Icons.zoom_in,
+                  label: 'Agrandir la photo',
+                ),
+              ] else
+                const Notice.error('Photo introuvable sur ce téléphone.'),
+              const SizedBox(height: 14),
+              MedicalDisclaimerBanner(
+                message:
+                    p.aiDisclaimerText ??
+                    'Lecture automatique non vérifiée. '
+                        'En cas de doute, demandez à un médecin ou à un pharmacien.',
+              ),
+              if (p.aiSummary != null) ...[
+                const SizedBox(height: 14),
+                Notice(
+                  tone: Tone.neutral,
+                  title: 'Résumé automatique, non vérifié',
+                  message: p.aiSummary!,
+                ),
               ],
-            ),
+              SectionTitle('Médicaments à valider (${p.items.length})'),
+              if (p.items.isEmpty)
+                AppEmptyView(
+                  icon: Icons.image_search_outlined,
+                  title: 'Aucun médicament lu',
+                  subtitle: 'La photo est peut-être floue. Reprenez-la, ou ajoutez vos médicaments à la main.',
+                  actionLabel: 'Ajouter un médicament',
+                  onAction: () => context.push('/medications/new'),
+                )
+              else
+                for (final (index, item) in p.items.indexed) ...[
+                  _ReviewItemCard(
+                    key: ValueKey(item.id),
+                    position: '${index + 1} sur ${p.items.length}',
+                    prescriptionId: p.id,
+                    item: item,
+                    onValidated: _load,
+                  ),
+                  const SizedBox(height: 14),
+                ],
+            ],
     );
   }
 
@@ -334,7 +339,7 @@ class _ReviewItemCardState extends ConsumerState<_ReviewItemCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Médicament ${widget.position}', style: text.titleMedium),
+            Text('Médicament ${widget.position}', style: text.titleLarge),
             const SizedBox(height: 14),
             if (item.needsCheck('name') || _nameController.text.trim().isEmpty)
               _toCheck,
@@ -354,8 +359,9 @@ class _ReviewItemCardState extends ConsumerState<_ReviewItemCard> {
             ),
             const SizedBox(height: 14),
             Text('Forme *', style: text.titleSmall),
-            const SizedBox(height: 4),
-            MedicationFormChips(
+            const SizedBox(height: 8),
+            MedicationFormGrid(
+              inCard: true,
               value: _form,
               onChanged: (f) => setState(() => _form = f),
             ),
@@ -371,7 +377,7 @@ class _ReviewItemCardState extends ConsumerState<_ReviewItemCard> {
             if (item.needsCheck('frequency') || _times.isEmpty) _toCheck,
             Wrap(
               spacing: 8,
-              runSpacing: 4,
+              runSpacing: 8,
               children: [
                 for (var i = 0; i < _times.length; i++)
                   InputChip(
@@ -411,6 +417,7 @@ class _ReviewItemCardState extends ConsumerState<_ReviewItemCard> {
             PrimaryButton(
               label: 'J\'ai vérifié, créer le rappel',
               busyLabel: 'Création du rappel…',
+              compact: true,
               icon: Icons.check,
               busy: _saving,
               onPressed: _confirmAndCreate,
@@ -431,7 +438,7 @@ class _ReviewItemCardState extends ConsumerState<_ReviewItemCard> {
           children: [
             const StatusBadge(
               tone: Tone.success,
-              icon: Icons.check_circle,
+              icon: Icons.check_circle_outline,
               label: 'Validé, rappels créés',
             ),
             const SizedBox(height: 8),

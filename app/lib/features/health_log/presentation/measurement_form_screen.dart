@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/errors/app_failure.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/health_log/domain/health_log_entities.dart';
@@ -180,204 +181,205 @@ class _MeasurementFormScreenState extends ConsumerState<MeasurementFormScreen> {
     final profile = ref.watch(primaryProfileProvider).value;
     final unit = profile?.preferredGlucoseUnit ?? GlucoseDisplayUnit.gPerL;
     final text = Theme.of(context).textTheme;
-    final numberStyle = text.headlineSmall;
+    final numberStyle = text.titleLarge;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Nouvelle mesure')),
-      bottomNavigationBar: BottomActionBar(
-        child: PrimaryButton(
+    return SkyPage(
+      header: SkyHeader(
+        back: true,
+        title: 'Nouvelle mesure',
+        art: switch (_type) {
+          HealthMeasurementType.bloodPressure => 'tensiometre',
+          HealthMeasurementType.bloodGlucose => 'goutte',
+          HealthMeasurementType.symptom => 'thermometre',
+        },
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final type in HealthMeasurementType.values)
+              ChoicePill(
+                onSky: true,
+                selected: _type == type,
+                label: type.labelFr,
+                onSelected: (_) => setState(() {
+                  _type = type;
+                  _error = null;
+                  _submitted = false;
+                }),
+              ),
+          ],
+        ),
+      ),
+      children: [
+        ...switch (_type) {
+          HealthMeasurementType.bloodPressure => [
+            TextField(
+              controller: _systolicController,
+              style: numberStyle,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(3),
+              ],
+              decoration: InputDecoration(
+                labelText: 'Systolique (mmHg) *',
+                helperText:
+                    'Le plus grand chiffre du tensiomètre. Exemple : 125',
+                errorText: _missing(
+                  _systolicController,
+                  'Recopiez le plus grand chiffre du tensiomètre.',
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _diastolicController,
+              style: numberStyle,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(3),
+              ],
+              decoration: InputDecoration(
+                labelText: 'Diastolique (mmHg) *',
+                helperText: 'Le plus petit chiffre de la tension. Exemple : 80',
+                errorText: _missing(
+                  _diastolicController,
+                  'Recopiez le plus petit chiffre de la tension.',
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _pulseController,
+              style: numberStyle,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(3),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Pouls (facultatif)',
+                helperText: 'Battements par minute. Exemple : 74',
+              ),
+            ),
+          ],
+          HealthMeasurementType.bloodGlucose => [
+            TextField(
+              controller: _glucoseController,
+              style: numberStyle,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Glycémie (${unit.symbol}) *',
+                helperText:
+                    '${switch (unit) {
+                      GlucoseDisplayUnit.gPerL => 'Exemple : 1,05',
+                      GlucoseDisplayUnit.mgPerDl => 'Exemple : 105',
+                      GlucoseDisplayUnit.mmolPerL => 'Exemple : 5,8',
+                    }}. L\'unité se change dans Plus, Préférences.',
+                errorText: _missing(
+                  _glucoseController,
+                  'Recopiez le chiffre de votre lecteur.',
+                ),
+              ),
+            ),
+            const SectionTitle('Moment de la mesure'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final c in GlucoseContext.values)
+                  ChoicePill(
+                    selected: _glucoseContext == c,
+                    label: c.labelFr,
+                    onSelected: (_) => setState(() => _glucoseContext = c),
+                  ),
+              ],
+            ),
+          ],
+          HealthMeasurementType.symptom => [
+            TextField(
+              controller: _symptomController,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Symptôme observé *',
+                helperText: 'Écrivez-le ou choisissez ci-dessous.',
+                errorText: _missing(
+                  _symptomController,
+                  'Écrivez ou choisissez un symptôme.',
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in commonSymptomSuggestions)
+                  ActionChip(
+                    label: Text(s),
+                    onPressed: () =>
+                        setState(() => _symptomController.text = s),
+                  ),
+              ],
+            ),
+            const SectionTitle('Gravité ressentie'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (i, label) in const [
+                  'Très légère',
+                  'Légère',
+                  'Moyenne',
+                  'Forte',
+                  'Très forte',
+                ].indexed)
+                  ChoicePill(
+                    selected: _symptomSeverity == i + 1,
+                    label: '${i + 1} · $label',
+                    onSelected: (_) => setState(() => _symptomSeverity = i + 1),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            const MedicalDisclaimerBanner(
+              message: 'En cas de symptôme sévère ou inhabituel, consultez immédiatement un médecin ou le CSPS le plus proche.',
+            ),
+          ],
+        },
+        const SectionTitle('Date et note'),
+        SecondaryButton(
+          onPage: true,
+          onPressed: _pickDateTime,
+          icon: Icons.event,
+          label: DateFormat('EEEE d MMMM à HH:mm', 'fr_FR').format(_measuredAt),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _noteController,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            labelText: 'Note personnelle (facultatif)',
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 14),
+          Notice.error(_error!),
+        ],
+        const SizedBox(height: 20),
+        PrimaryButton(
           label: 'Enregistrer',
           busyLabel: 'Enregistrement…',
           icon: Icons.check,
           busy: _saving,
           onPressed: _save,
         ),
-      ),
-      body: PageList(
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final type in HealthMeasurementType.values)
-                ChoiceChip(
-                  selected: _type == type,
-                  label: Text(type.labelFr),
-                  onSelected: (_) => setState(() {
-                    _type = type;
-                    _error = null;
-                    _submitted = false;
-                  }),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (_error != null) ...[
-            Notice.error(_error!),
-            const SizedBox(height: 16),
-          ],
-          ...switch (_type) {
-            HealthMeasurementType.bloodPressure => [
-              TextField(
-                controller: _systolicController,
-                style: numberStyle,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(3),
-                ],
-                decoration: InputDecoration(
-                  labelText: 'Systolique (mmHg) *',
-                  helperText:
-                      'Le plus grand chiffre du tensiomètre. Exemple : 125',
-                  errorText: _missing(
-                    _systolicController,
-                    'Recopiez le plus grand chiffre du tensiomètre.',
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _diastolicController,
-                style: numberStyle,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(3),
-                ],
-                decoration: InputDecoration(
-                  labelText: 'Diastolique (mmHg) *',
-                  helperText:
-                      'Le plus petit chiffre de la tension. Exemple : 80',
-                  errorText: _missing(
-                    _diastolicController,
-                    'Recopiez le plus petit chiffre de la tension.',
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _pulseController,
-                style: numberStyle,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(3),
-                ],
-                decoration: const InputDecoration(
-                  labelText: 'Pouls (facultatif)',
-                  helperText: 'Battements par minute. Exemple : 74',
-                ),
-              ),
-            ],
-            HealthMeasurementType.bloodGlucose => [
-              TextField(
-                controller: _glucoseController,
-                style: numberStyle,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Glycémie (${unit.symbol}) *',
-                  helperText:
-                      '${switch (unit) {
-                        GlucoseDisplayUnit.gPerL => 'Exemple : 1,05',
-                        GlucoseDisplayUnit.mgPerDl => 'Exemple : 105',
-                        GlucoseDisplayUnit.mmolPerL => 'Exemple : 5,8',
-                      }}. L\'unité se change dans Plus, Préférences.',
-                  errorText: _missing(
-                    _glucoseController,
-                    'Recopiez le chiffre de votre lecteur.',
-                  ),
-                ),
-              ),
-              const SectionTitle('Moment de la mesure'),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final c in GlucoseContext.values)
-                    ChoiceChip(
-                      selected: _glucoseContext == c,
-                      label: Text(c.labelFr),
-                      onSelected: (_) => setState(() => _glucoseContext = c),
-                    ),
-                ],
-              ),
-            ],
-            HealthMeasurementType.symptom => [
-              TextField(
-                controller: _symptomController,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: 'Symptôme observé *',
-                  helperText: 'Écrivez-le ou choisissez ci-dessous.',
-                  errorText: _missing(
-                    _symptomController,
-                    'Écrivez ou choisissez un symptôme.',
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final s in commonSymptomSuggestions)
-                    ActionChip(
-                      label: Text(s),
-                      onPressed: () =>
-                          setState(() => _symptomController.text = s),
-                    ),
-                ],
-              ),
-              const SectionTitle('Gravité ressentie'),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final (i, label) in const [
-                    'Très légère',
-                    'Légère',
-                    'Moyenne',
-                    'Forte',
-                    'Très forte',
-                  ].indexed)
-                    ChoiceChip(
-                      selected: _symptomSeverity == i + 1,
-                      label: Text('${i + 1} · $label'),
-                      onSelected: (_) =>
-                          setState(() => _symptomSeverity = i + 1),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              const MedicalDisclaimerBanner(
-                message: 'En cas de symptôme sévère ou inhabituel, consultez immédiatement un médecin ou le CSPS le plus proche.',
-              ),
-            ],
-          },
-          const SectionTitle('Date et note'),
-          OutlinedButton.icon(
-            onPressed: _pickDateTime,
-            icon: const Icon(Icons.event),
-            label: Text(
-              DateFormat('EEEE d MMMM à HH:mm', 'fr_FR').format(_measuredAt),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _noteController,
-            maxLines: 2,
-            decoration: const InputDecoration(
-              labelText: 'Note personnelle (facultatif)',
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

@@ -55,12 +55,15 @@ enum GlucoseDisplayUnit {
     };
   }
 
+  /// Valeur affichée au patient, avec la virgule française : « 1,08 g/L ».
   String formatFromMgDl(double mgDl) {
     final v = fromMgDl(mgDl);
     return switch (this) {
-      GlucoseDisplayUnit.gPerL => '${v.toStringAsFixed(2)} g/L',
+      GlucoseDisplayUnit.gPerL =>
+        '${v.toStringAsFixed(2).replaceAll('.', ',')} g/L',
       GlucoseDisplayUnit.mgPerDl => '${v.round()} mg/dL',
-      GlucoseDisplayUnit.mmolPerL => '${v.toStringAsFixed(1)} mmol/L',
+      GlucoseDisplayUnit.mmolPerL =>
+        '${v.toStringAsFixed(1).replaceAll('.', ',')} mmol/L',
     };
   }
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
@@ -177,28 +178,68 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lockState = ref.watch(lockControllerProvider);
-    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final ink = SkyTones.of(context).ink;
+    final (title, body) = _stepHeading(l10n, lockState.biometricAvailable);
+    final art = switch (_step) {
+      1 => 'bouclier',
+      5 => 'cloche',
+      _ => null,
+    };
 
     final isLast = _step == _totalSteps - 1;
     final next = PrimaryButton(
       label: isLast ? 'Terminer et ouvrir' : l10n.commonContinue,
       busyLabel: 'Enregistrement…',
       icon: isLast ? Icons.check : Icons.arrow_forward,
+      compact: _step > 0,
       busy: _saving,
       onPressed: _handleNext,
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.appTitle),
-        automaticallyImplyLeading: false,
+    final progress = Semantics(
+      container: true,
+      label: 'Étape ${_step + 1} sur $_totalSteps',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Étape ${_step + 1} sur $_totalSteps',
+            style: text.titleSmall?.copyWith(color: ink),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (var i = 0; i < _totalSteps; i++) ...[
+                if (i > 0) const SizedBox(width: 5),
+                Expanded(
+                  child: Container(
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: i <= _step ? ink : null,
+                      border: Border.all(color: ink, width: 2),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
-      bottomNavigationBar: BottomActionBar(
+    );
+
+    return SkyPage(
+      // Une clé par étape : chaque étape commence en haut de page.
+      key: ValueKey(_step),
+      bottomBar: BottomActionBar(
         child: _step == 0
             ? next
             : ButtonPair(
                 secondFlex: 2,
                 first: OutlinedButton(
+                  style: pageButtonStyle(context),
                   onPressed: _saving
                       ? null
                       : () => setState(() {
@@ -210,86 +251,93 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 second: next,
               ),
       ),
-      body: PageList(
-        // Une clé par étape : chaque étape commence en haut de page.
-        key: ValueKey(_step),
-        children: [
-          Semantics(
-            container: true,
-            label: 'Étape ${_step + 1} sur $_totalSteps',
-            excludeSemantics: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Étape ${_step + 1} sur $_totalSteps',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    for (var i = 0; i < _totalSteps; i++) ...[
-                      if (i > 0) const SizedBox(width: 4),
-                      Expanded(
-                        child: Container(
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: i <= _step ? scheme.primary : null,
-                            border: Border.all(
-                              color: i <= _step
-                                  ? scheme.primary
-                                  : scheme.outline,
-                              width: 1.5,
-                            ),
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                      ),
+      header: SkyHeader(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.appTitle, style: text.titleSmall?.copyWith(color: ink)),
+            const SizedBox(height: 14),
+            progress,
+            const SizedBox(height: 16),
+            if (_step == 0) ...[
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final size = hasLargeText(context)
+                      ? 64.0
+                      : (constraints.maxWidth / 3).clamp(64.0, 128.0);
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (final name in const ['capsule', 'syrup', 'tablet'])
+                        Art(name, size: size),
                     ],
-                  ],
-                ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+            Row(
+              children: [
+                Expanded(child: HeadlineText(title, color: ink)),
+                if (art != null && !hasLargeText(context)) Art(art, size: 112),
               ],
             ),
-          ),
-          const SizedBox(height: 20),
-          if (_stepError != null) ...[
-            Notice.error(_stepError!),
-            const SizedBox(height: 16),
+            if (body != null) ...[
+              const SizedBox(height: 6),
+              Text(body, style: text.bodyLarge?.copyWith(color: ink)),
+            ],
           ],
-          _buildStepContent(context, l10n, lockState.biometricAvailable),
-        ],
+        ),
       ),
+      children: [
+        if (_stepError != null) ...[
+          Notice.error(_stepError!),
+          const SizedBox(height: 12),
+        ],
+        _buildStepContent(context, l10n, lockState.biometricAvailable),
+      ],
     );
   }
+
+  /// Titre et phrase de l'étape, posés sur le ciel.
+  (String, String?) _stepHeading(AppLocalizations l10n, bool bioAvailable) =>
+      switch (_step) {
+        0 => (l10n.onboardingWelcomeTitle, l10n.onboardingWelcomeBody),
+        1 => (l10n.onboardingLegalTitle, null),
+        2 => (l10n.onboardingPinTitle, l10n.onboardingPinSubtitle),
+        3 => (
+          l10n.onboardingBiometricTitle,
+          bioAvailable
+              ? l10n.onboardingBiometricSubtitle
+              : l10n.onboardingBiometricUnavailable,
+        ),
+        4 => (l10n.onboardingProfileTitle, l10n.onboardingProfileSubtitle),
+        _ => (
+          l10n.onboardingNotificationsTitle,
+          l10n.onboardingNotificationsBody,
+        ),
+      };
 
   Widget _buildStepContent(
     BuildContext context,
     AppLocalizations l10n,
     bool bioAvailable,
   ) {
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
     switch (_step) {
       case 0:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        return TileGroup(
           children: [
-            Text(l10n.onboardingWelcomeTitle, style: text.headlineSmall),
-            const SizedBox(height: 12),
-            Text(l10n.onboardingWelcomeBody, style: text.bodyLarge),
-            const SizedBox(height: 18),
-            _InfoBullet(
+            _InfoRow(
               icon: Icons.wifi_off,
               text: l10n.onboardingOfflineHighlight,
             ),
-            const SizedBox(height: 10),
-            _InfoBullet(
-              icon: Icons.enhanced_encryption_outlined,
+            _InfoRow(
+              icon: Icons.verified_user_outlined,
               text: l10n.onboardingPrivacyHighlight,
             ),
-            const SizedBox(height: 10),
-            const _InfoBullet(
+            const _InfoRow(
               icon: Icons.notifications_active_outlined,
               text: 'Notifications discrètes : aucun nom de médicament sur votre écran verrouillé.',
             ),
@@ -300,22 +348,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.onboardingLegalTitle, style: text.headlineSmall),
-            const SizedBox(height: 14),
             MedicalDisclaimerBanner(message: l10n.medicalDisclaimerFull),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Vos données vous appartiennent',
-                      style: text.titleMedium,
+                      style: text.titleLarge,
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    BulletText(
                       '• Base locale chiffrée sur ce téléphone.\n'
                       '• Aucun compte obligatoire pour les rappels et le carnet.\n'
                       '• Export (PDF / JSON) et suppression complète disponibles à tout moment.',
@@ -325,18 +371,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            CheckboxListTile(
-              value: _legalAccepted,
-              onChanged: (v) => setState(() => _legalAccepted = v ?? false),
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(
-                l10n.onboardingLegalAcceptLabel,
-                style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: scheme.outlineVariant),
+            const SizedBox(height: 12),
+            Card(
+              child: CheckboxListTile(
+                value: _legalAccepted,
+                onChanged: (v) => setState(() => _legalAccepted = v ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(l10n.onboardingLegalAcceptLabel),
               ),
             ),
           ],
@@ -346,10 +387,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.onboardingPinTitle, style: text.headlineSmall),
-            const SizedBox(height: 8),
-            Text(l10n.onboardingPinSubtitle, style: text.bodyLarge),
-            const SizedBox(height: 14),
             Notice(
               tone: Tone.attention,
               icon: Icons.warning_amber,
@@ -369,7 +406,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   tooltip: _obscurePin ? 'Afficher' : 'Masquer',
                   onPressed: () => setState(() => _obscurePin = !_obscurePin),
                   icon: Icon(
-                    _obscurePin ? Icons.visibility : Icons.visibility_off,
+                    _obscurePin
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
                   ),
                 ),
               ),
@@ -390,43 +429,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         );
 
       case 3:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.fingerprint, size: 48, color: scheme.primary),
-            const SizedBox(height: 12),
-            Text(l10n.onboardingBiometricTitle, style: text.headlineSmall),
-            const SizedBox(height: 10),
-            Text(
-              bioAvailable
-                  ? l10n.onboardingBiometricSubtitle
-                  : l10n.onboardingBiometricUnavailable,
-              style: text.bodyLarge,
-            ),
-            const SizedBox(height: 20),
-            if (bioAvailable)
-              FilledButton.tonalIcon(
-                onPressed: _enableBiometrics,
-                icon: Icon(
-                  _biometricEnabled ? Icons.verified_user : Icons.fingerprint,
-                ),
-                label: Text(
-                  _biometricEnabled
-                      ? 'Biométrie activée'
-                      : l10n.onboardingBiometricEnable,
-                ),
-              ),
-          ],
+        if (!bioAvailable) return const SizedBox.shrink();
+        return SecondaryButton(
+          onPage: true,
+          onPressed: _enableBiometrics,
+          icon: _biometricEnabled
+              ? Icons.verified_user_outlined
+              : Icons.fingerprint,
+          label: _biometricEnabled
+              ? 'Biométrie activée'
+              : l10n.onboardingBiometricEnable,
         );
 
       case 4:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.onboardingProfileTitle, style: text.headlineSmall),
-            const SizedBox(height: 8),
-            Text(l10n.onboardingProfileSubtitle, style: text.bodyLarge),
-            const SizedBox(height: 16),
             TextField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
@@ -446,17 +464,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 prefixIcon: const Icon(Icons.cake_outlined),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(l10n.profileConditionsLabel, style: text.titleMedium),
-            const SizedBox(height: 8),
+            SectionTitle(l10n.profileConditionsLabel),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: ChronicConditionCode.values.map((c) {
                 final selected = _selectedConditions.contains(c);
-                return FilterChip(
+                return ChoicePill(
                   selected: selected,
-                  label: Text(c.labelFr),
+                  label: c.labelFr,
                   onSelected: (v) {
                     setState(() {
                       if (v) {
@@ -503,24 +519,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.notifications_active_outlined,
-              size: 56,
-              color: scheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(l10n.onboardingNotificationsTitle, style: text.headlineSmall),
-            const SizedBox(height: 10),
-            Text(l10n.onboardingNotificationsBody, style: text.bodyLarge),
-            const SizedBox(height: 18),
-            FilledButton.tonalIcon(
+            SecondaryButton(
+              onPage: true,
               onPressed: _requestNotifications,
-              icon: Icon(
-                _notifGranted
-                    ? Icons.notifications_on
-                    : Icons.notifications_none,
-              ),
-              label: Text(l10n.onboardingNotificationsGrant),
+              icon: _notifGranted
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_none,
+              label: l10n.onboardingNotificationsGrant,
             ),
             if (_notifAsked) ...[
               const SizedBox(height: 14),
@@ -538,24 +543,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-class _InfoBullet extends StatelessWidget {
-  const _InfoBullet({required this.icon, required this.text});
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.text});
 
   final IconData icon;
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: scheme.primary, size: 24),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icon),
+    title: Text(text, style: Theme.of(context).textTheme.bodyLarge),
+  );
 }

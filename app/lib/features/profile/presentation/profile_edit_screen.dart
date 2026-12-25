@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/profile/domain/patient_profile.dart';
@@ -91,104 +92,98 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   Widget build(BuildContext context) {
     final profileAsync = ref.watch(primaryProfileProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profil patient')),
-      bottomNavigationBar: BottomActionBar(
-        child: PrimaryButton(
-          label: 'Enregistrer',
-          busyLabel: 'Enregistrement…',
-          icon: Icons.check,
-          busy: _saving,
-          onPressed: _save,
-        ),
-      ),
-      body: profileAsync.when(
-        loading: () => const AppLoadingView(),
-        error: (_, _) => AppErrorView(
-          message: 'Impossible de charger le profil.',
-          onRetry: () => ref.invalidate(primaryProfileProvider),
-        ),
+    return SkyPage(
+      header: const SkyHeader(back: true, title: 'Profil patient'),
+      children: profileAsync.when(
+        loading: () => const [AppLoadingView()],
+        error: (_, _) => [
+          AppErrorView(
+            message: 'Impossible de charger le profil.',
+            onRetry: () => ref.invalidate(primaryProfileProvider),
+          ),
+        ],
         data: (profile) {
           if (profile != null) _hydrate(profile);
-          return PageList(
-            children: [
-              TextField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Nom ou prénom',
-                  prefixIcon: Icon(Icons.person_outline),
-                ),
+          return [
+            TextField(
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Nom ou prénom',
+                prefixIcon: Icon(Icons.person_outline),
               ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _birthYearController,
-                keyboardType: TextInputType.number,
-                maxLength: 4,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Année de naissance (facultatif)',
-                  prefixIcon: Icon(Icons.cake_outlined),
-                ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _birthYearController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(
+                labelText: 'Année de naissance (facultatif)',
+                prefixIcon: Icon(Icons.cake_outlined),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Maladies suivies',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: ChronicConditionCode.values.map((c) {
-                  return FilterChip(
-                    selected: _selectedConditions.contains(c),
-                    label: Text(c.labelFr),
-                    onSelected: (v) {
-                      setState(() {
-                        if (v) {
-                          _selectedConditions.add(c);
-                        } else {
-                          _selectedConditions.remove(c);
-                        }
-                      });
-                    },
-                  );
-                }).toList(),
-              ),
-              if (_selectedConditions.contains(ChronicConditionCode.other)) ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _otherConditionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Précisez (facultatif)',
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              TextField(
-                controller: _emergencyNameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Contact d\'urgence — Nom',
-                  prefixIcon: Icon(Icons.contact_emergency_outlined),
-                ),
-              ),
+            ),
+            const SectionTitle('Maladies suivies'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: ChronicConditionCode.values.map((c) {
+                return ChoicePill(
+                  selected: _selectedConditions.contains(c),
+                  label: c.labelFr,
+                  onSelected: (v) {
+                    setState(() {
+                      if (v) {
+                        _selectedConditions.add(c);
+                      } else {
+                        _selectedConditions.remove(c);
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+            if (_selectedConditions.contains(ChronicConditionCode.other)) ...[
               const SizedBox(height: 12),
               TextField(
-                controller: _emergencyPhoneController,
-                keyboardType: TextInputType.phone,
+                controller: _otherConditionController,
                 decoration: const InputDecoration(
-                  labelText: 'Contact d\'urgence — Téléphone',
-                  prefixIcon: Icon(Icons.phone_outlined),
+                  labelText: 'Précisez (facultatif)',
                 ),
               ),
-              if (_error != null) ...[
-                const SizedBox(height: 14),
-                Notice.error(_error!),
-              ],
             ],
-          );
+            const SizedBox(height: 16),
+            TextField(
+              controller: _emergencyNameController,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Contact d\'urgence — Nom',
+                prefixIcon: Icon(Icons.contact_emergency_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _emergencyPhoneController,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Contact d\'urgence — Téléphone',
+                prefixIcon: Icon(Icons.phone_outlined),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 14),
+              Notice.error(_error!),
+            ],
+            const SizedBox(height: 20),
+            PrimaryButton(
+              label: 'Enregistrer',
+              busyLabel: 'Enregistrement…',
+              icon: Icons.check,
+              busy: _saving,
+              onPressed: _save,
+            ),
+          ];
         },
       ),
     );

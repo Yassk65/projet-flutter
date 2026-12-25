@@ -4,8 +4,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/errors/app_failure.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
+import 'package:sante_faso/features/medications/presentation/intake_widgets.dart';
 import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
 
@@ -241,130 +244,129 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
     bool isMissing(TextEditingController c) =>
         _submitted && c.text.trim().isEmpty;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isEdit ? 'Modifier le médicament' : 'Nouveau médicament'),
+    return SkyPage(
+      header: SkyHeader(
+        back: true,
+        title: isEdit ? 'Modifier le médicament' : 'Nouveau médicament',
+        art: _form.code,
       ),
-      bottomNavigationBar: _loading
-          ? null
-          : BottomActionBar(
-              child: PrimaryButton(
+      children: _loading
+          ? const [AppLoadingView()]
+          : [
+              TextField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: 'Nom du médicament *',
+                  helperText: 'Comme sur la boîte. Exemple : Metformine',
+                  errorText: isMissing(_nameController)
+                      ? 'Recopiez le nom écrit sur la boîte.'
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _dosageController,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: 'Dosage *',
+                  helperText: 'Exemple : 500 mg, 10 mL',
+                  errorText: isMissing(_dosageController)
+                      ? 'Recopiez le dosage écrit sur la boîte.'
+                      : null,
+                ),
+              ),
+              const SectionTitle('Forme'),
+              MedicationFormGrid(
+                value: _form,
+                onChanged: (f) => setState(() => _form = f),
+              ),
+              const SectionTitle('Horaires de prise'),
+              for (var idx = 0; idx < _schedules.length; idx++) ...[
+                _buildScheduleCard(idx, _schedules[idx]),
+                const SizedBox(height: 12),
+              ],
+              PageText(
+                child: Text(
+                  'Ajouter un horaire',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (label, hour) in const [
+                    ('Matin', 8),
+                    ('Midi', 12),
+                    ('Soir', 20),
+                  ])
+                    ActionChip(
+                      avatar: const Icon(Icons.add),
+                      label: Text('$label, $hour h'),
+                      onPressed: () => _addSchedule(hour),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              const MedicalDisclaimerBanner(
+                message:
+                    'Vous pouvez adapter les heures (jeûne, travail, voyage). '
+                    'Ne changez jamais la dose sans avis médical.',
+              ),
+              const SectionTitle('Durée et consignes'),
+              TileGroup(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.calendar_today),
+                    title: const Text('Début'),
+                    subtitle: Text(fmtDate.format(_startDate)),
+                    trailing: const Icon(Icons.edit_outlined),
+                    onTap: () => _pickDate(isStart: true),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.event),
+                    title: const Text('Fin'),
+                    subtitle: Text(
+                      _endDate == null
+                          ? 'Traitement sans date de fin'
+                          : fmtDate.format(_endDate!),
+                    ),
+                    trailing: _endDate == null
+                        ? const Icon(Icons.edit_outlined)
+                        : IconButton(
+                            tooltip: 'Retirer la date de fin',
+                            onPressed: () => setState(() => _endDate = null),
+                            icon: const Icon(Icons.close),
+                          ),
+                    onTap: () => _pickDate(isStart: false),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _instructionsController,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Consignes (facultatif)',
+                  helperText: 'Exemple : au milieu du repas',
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 14),
+                Notice.error(_error!),
+              ],
+              const SizedBox(height: 20),
+              PrimaryButton(
                 label: 'Enregistrer les rappels',
                 busyLabel: 'Enregistrement…',
                 icon: Icons.check,
                 busy: _saving,
                 onPressed: _save,
               ),
-            ),
-      body: _loading
-          ? const AppLoadingView()
-          : PageList(
-              children: [
-                if (_error != null) ...[
-                  Notice.error(_error!),
-                  const SizedBox(height: 16),
-                ],
-                TextField(
-                  controller: _nameController,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Nom du médicament *',
-                    helperText: 'Comme sur la boîte. Exemple : Metformine',
-                    errorText: isMissing(_nameController)
-                        ? 'Recopiez le nom écrit sur la boîte.'
-                        : null,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _dosageController,
-                  textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    labelText: 'Dosage *',
-                    helperText: 'Exemple : 500 mg, 10 mL',
-                    errorText: isMissing(_dosageController)
-                        ? 'Recopiez le dosage écrit sur la boîte.'
-                        : null,
-                  ),
-                ),
-                const SectionTitle('Forme'),
-                MedicationFormChips(
-                  value: _form,
-                  onChanged: (f) => setState(() => _form = f),
-                ),
-                const SectionTitle('Horaires de prise'),
-                for (var idx = 0; idx < _schedules.length; idx++) ...[
-                  _buildScheduleCard(idx, _schedules[idx]),
-                  const SizedBox(height: 12),
-                ],
-                Text(
-                  'Ajouter un horaire',
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final (label, hour) in const [
-                      ('Matin', 8),
-                      ('Midi', 12),
-                      ('Soir', 20),
-                    ])
-                      ActionChip(
-                        avatar: const Icon(Icons.add),
-                        label: Text('$label, $hour h'),
-                        onPressed: () => _addSchedule(hour),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                const MedicalDisclaimerBanner(
-                  message:
-                      'Vous pouvez adapter les heures (jeûne, travail, voyage). '
-                      'Ne changez jamais la dose sans avis médical.',
-                ),
-                const SectionTitle('Durée et consignes'),
-                TileGroup(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.calendar_today),
-                      title: const Text('Début'),
-                      subtitle: Text(fmtDate.format(_startDate)),
-                      trailing: const Icon(Icons.edit_outlined),
-                      onTap: () => _pickDate(isStart: true),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.event),
-                      title: const Text('Fin'),
-                      subtitle: Text(
-                        _endDate == null
-                            ? 'Traitement sans date de fin'
-                            : fmtDate.format(_endDate!),
-                      ),
-                      trailing: _endDate == null
-                          ? const Icon(Icons.edit_outlined)
-                          : IconButton(
-                              tooltip: 'Retirer la date de fin',
-                              onPressed: () => setState(() => _endDate = null),
-                              icon: const Icon(Icons.close),
-                            ),
-                      onTap: () => _pickDate(isStart: false),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _instructionsController,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Consignes (facultatif)',
-                    helperText: 'Exemple : au milieu du repas',
-                  ),
-                ),
-              ],
-            ),
+            ],
     );
   }
 
@@ -377,20 +379,42 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
     return Card(
       key: ObjectKey(s),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      textStyle: text.headlineSmall,
+                  child: Semantics(
+                    button: true,
+                    label: 'Heure de la prise : $timeStr. Modifier',
+                    excludeSemantics: true,
+                    onTap: () => _pickTime(s),
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(56, 62),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                      onPressed: () => _pickTime(s),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.schedule, size: 26),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              timeStr,
+                              style: text.headlineMedium,
+                              textScaler: cappedScaler(context, 28, 40),
+                            ),
+                          ),
+                          const Icon(Icons.edit_outlined, size: 24),
+                        ],
+                      ),
                     ),
-                    onPressed: () => _pickTime(s),
-                    icon: const Icon(Icons.access_time),
-                    label: Text(timeStr),
                   ),
                 ),
                 if (_schedules.length > 1)
@@ -415,12 +439,12 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
             const SizedBox(height: 4),
             Wrap(
               spacing: 8,
-              runSpacing: 4,
+              runSpacing: 8,
               children: [
                 for (final r in ScheduleRecurrenceType.values)
-                  ChoiceChip(
+                  ChoicePill(
                     selected: s.recurrenceType == r,
-                    label: Text(r.labelFr),
+                    label: r.labelFr,
                     onSelected: (_) => setState(() => s.recurrenceType = r),
                   ),
               ],
@@ -428,24 +452,33 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
             if (s.recurrenceType ==
                 ScheduleRecurrenceType.specificWeekdays) ...[
               const Divider(height: 24),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: List.generate(7, (i) {
-                  final isoDay = i + 1;
-                  return FilterChip(
-                    selected: s.weekdays.contains(isoDay),
-                    label: Text(weekdayLabels[i]),
-                    onSelected: (selected) => setState(() {
-                      if (selected) {
-                        s.weekdays.add(isoDay);
-                      } else {
-                        s.weekdays.remove(isoDay);
-                      }
-                    }),
-                  );
-                }),
-              ),
+              for (final row in const [
+                [1, 2, 3, 4],
+                [5, 6, 7],
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < 4; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: i >= row.length
+                              ? const SizedBox.shrink()
+                              : _DayCell(
+                                  label: weekdayLabels[row[i] - 1],
+                                  selected: s.weekdays.contains(row[i]),
+                                  onTap: () => setState(() {
+                                    if (!s.weekdays.remove(row[i])) {
+                                      s.weekdays.add(row[i]);
+                                    }
+                                  }),
+                                ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
             ],
             if (s.recurrenceType == ScheduleRecurrenceType.intervalDays) ...[
               const SizedBox(height: 12),
@@ -471,28 +504,173 @@ class _MedicationFormScreenState extends ConsumerState<MedicationFormScreen> {
   }
 }
 
-/// Forme du médicament, tous les choix visibles d'un coup d'œil.
-class MedicationFormChips extends StatelessWidget {
-  const MedicationFormChips({
+/// Jour de la semaine : fond plein et coche quand il est choisi.
+class _DayCell extends StatelessWidget {
+  const _DayCell({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final ink = selected ? scheme.onPrimary : scheme.onSurface;
+    return Semantics(
+      container: true,
+      button: true,
+      checked: selected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: selected ? scheme.primary : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected ? scheme.primary : scheme.outline,
+            width: AppTones.of(context).borderWidth,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 56,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  height: 18,
+                  child: selected
+                      ? Icon(Icons.check, size: 18, color: ink)
+                      : null,
+                ),
+                Flexible(
+                  child: FittedBox(
+                    child: Text(
+                      label,
+                      style: (selected ? text.titleSmall : text.bodyMedium)
+                          ?.copyWith(color: ink),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Forme du médicament, choisie sur des dessins.
+class MedicationFormGrid extends StatelessWidget {
+  const MedicationFormGrid({
     super.key,
     required this.value,
     required this.onChanged,
+    this.inCard = false,
   });
 
   final MedicationForm? value;
   final ValueChanged<MedicationForm> onChanged;
 
+  /// Dans une carte blanche, les vignettes prennent un fond gris.
+  final bool inCard;
+
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 4,
-    children: [
-      for (final f in MedicationForm.values)
-        ChoiceChip(
-          selected: value == f,
-          label: Text(f.labelFr),
-          onSelected: (_) => onChanged(f),
+  Widget build(BuildContext context) {
+    const forms = MedicationForm.values;
+    final scale = MediaQuery.textScalerOf(context).scale(17) / 17;
+    final width = MediaQuery.sizeOf(context).width;
+    final columns = scale <= 1.3
+        ? 3
+        : width / scale < 200
+        ? 1
+        : 2;
+    return Column(
+      children: [
+        for (var i = 0; i < forms.length; i += columns) ...[
+          if (i > 0) const SizedBox(height: 10),
+          Row(
+            children: [
+              for (var c = 0; c < columns; c++) ...[
+                if (c > 0) const SizedBox(width: 10),
+                Expanded(child: _tile(context, forms[i + c])),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _tile(BuildContext context, MedicationForm form) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final sun = AppTones.of(context).isSun;
+    final selected = value == form;
+    return Semantics(
+      container: true,
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      label: form.labelFr,
+      excludeSemantics: true,
+      onTap: () => onChanged(form),
+      child: Material(
+        color: inCard ? scheme.primaryContainer : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: selected
+              ? BorderSide(color: scheme.primary, width: 3)
+              : sun
+              ? BorderSide(color: scheme.outline, width: 2)
+              : BorderSide.none,
         ),
-    ],
-  );
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => onChanged(form),
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 10, 6, 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    children: [
+                      MedicationArt(form, size: 60),
+                      const SizedBox(height: 4),
+                      Text(
+                        form.labelFr,
+                        textAlign: TextAlign.center,
+                        textScaler: cappedScaler(context, 17, 29),
+                        style: selected ? text.titleSmall : text.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (selected)
+                Positioned(
+                  top: 9,
+                  right: 9,
+                  child: CircleAvatar(
+                    radius: 13,
+                    backgroundColor: scheme.primary,
+                    child: Icon(Icons.check, size: 18, color: scheme.onPrimary),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

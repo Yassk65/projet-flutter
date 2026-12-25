@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/features/care_map/presentation/care_map_screen.dart';
 import 'package:sante_faso/features/health_log/presentation/health_log_screen.dart';
 import 'package:sante_faso/features/health_log/presentation/measurement_form_screen.dart';
@@ -57,20 +57,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/loading',
-        builder: (_, _) => const Scaffold(
-          body: AppLoadingView(message: 'Ouverture sécurisée…'),
-        ),
-      ),
-      GoRoute(
-        path: '/onboarding',
-        builder: (_, _) => const OnboardingScreen(),
-      ),
-      GoRoute(
-        path: '/lock',
-        builder: (_, _) => const LockScreen(),
-      ),
+      GoRoute(path: '/loading', builder: (_, _) => const OpeningScreen()),
+      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+      GoRoute(path: '/lock', builder: (_, _) => const LockScreen()),
       GoRoute(
         path: '/profile/edit',
         builder: (_, _) => const ProfileEditScreen(),
@@ -79,10 +68,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/medical-references',
         builder: (_, _) => const MedicalReferencesScreen(),
       ),
-      GoRoute(
-        path: '/legal',
-        builder: (_, _) => const LegalScreen(),
-      ),
+      GoRoute(path: '/legal', builder: (_, _) => const LegalScreen()),
       GoRoute(
         path: '/battery-guide',
         builder: (_, _) => const BatteryGuideScreen(),
@@ -108,34 +94,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           initialTypeCode: state.uri.queryParameters['type'],
         ),
       ),
-      GoRoute(
-        path: '/scan',
-        builder: (_, _) => const ScanHubScreen(),
-      ),
+      GoRoute(path: '/scan', builder: (_, _) => const ScanHubScreen()),
       GoRoute(
         path: '/scan/review/:id',
         builder: (_, state) => PrescriptionReviewScreen(
           prescriptionId: state.pathParameters['id']!,
         ),
       ),
-      GoRoute(
-        path: '/account',
-        builder: (_, _) => const AccountScreen(),
-      ),
-      GoRoute(
-        path: '/consents',
-        builder: (_, _) => const ConsentsScreen(),
-      ),
+      GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
+      GoRoute(path: '/consents', builder: (_, _) => const ConsentsScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             _MainNavigationShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/today',
-                builder: (_, _) => const TodayScreen(),
-              ),
+              GoRoute(path: '/today', builder: (_, _) => const TodayScreen()),
             ],
           ),
           StatefulShellBranch(
@@ -156,18 +130,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/map',
-                builder: (_, _) => const CareMapScreen(),
-              ),
+              GoRoute(path: '/map', builder: (_, _) => const CareMapScreen()),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/more',
-                builder: (_, _) => const MoreScreen(),
-              ),
+              GoRoute(path: '/more', builder: (_, _) => const MoreScreen()),
             ],
           ),
         ],
@@ -197,15 +165,25 @@ class _MainNavigationShell extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final destinations = [
       (icon: Icons.today_outlined, selected: Icons.today, label: l10n.navToday),
-      (icon: Icons.medication_outlined, selected: Icons.medication, label: l10n.navMedications),
-      (icon: Icons.monitor_heart_outlined, selected: Icons.monitor_heart, label: l10n.navHealthLog),
+      (
+        icon: Icons.medication_outlined,
+        selected: Icons.medication,
+        label: l10n.navMedications,
+      ),
+      (
+        icon: Icons.monitor_heart_outlined,
+        selected: Icons.monitor_heart,
+        label: l10n.navHealthLog,
+      ),
       (icon: Icons.map_outlined, selected: Icons.map, label: l10n.navMap),
-      (icon: Icons.more_horiz, selected: Icons.menu, label: l10n.navMore),
+      (icon: Icons.more_horiz, selected: Icons.more_horiz, label: l10n.navMore),
     ];
 
     if (MediaQuery.sizeOf(context).width >= _railBreakpoint) {
       return Scaffold(
         body: SafeArea(
+          top: false,
+          bottom: false,
           child: Row(
             children: [
               // Défilement : cinq entrées ne tiennent pas sur un écran très bas.
@@ -242,18 +220,12 @@ class _MainNavigationShell extends StatelessWidget {
     }
 
     return Scaffold(
+      extendBody: true,
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: FloatingNavBar(
+        destinations: destinations,
         selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: _goTo,
-        destinations: [
-          for (final d in destinations)
-            NavigationDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selected),
-              label: d.label,
-            ),
-        ],
+        onSelected: _goTo,
       ),
     );
   }

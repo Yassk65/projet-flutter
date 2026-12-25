@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/config/app_config.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
 import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/care_map/domain/care_poi.dart';
@@ -213,10 +214,10 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
         ),
         if (poi.phone != null) ...[
           const SizedBox(height: 10),
-          OutlinedButton.icon(
+          SecondaryButton(
             onPressed: () => _callPhone(poi.phone!),
-            icon: const Icon(Icons.phone),
-            label: Text('Appeler le ${poi.phone!}'),
+            icon: Icons.phone_outlined,
+            label: 'Appeler le ${poi.phone!}',
           ),
         ],
       ],
@@ -246,156 +247,193 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
     final filtered = _categoryFilter == null
         ? _pois
         : _pois.where((p) => p.category == _categoryFilter).toList();
-    final scheme = Theme.of(context).colorScheme;
+    final tones = AppTones.of(context);
+    final showMap =
+        !_locationPermissionDenied && _errorMessage == null && !_showList;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Carte — $_selectedAreaLabel'),
-        actions: [
-          IconButton(
-            tooltip: 'Actualiser cette zone',
-            onPressed: _loading ? null : () => _loadPois(forceRefresh: true),
-            icon: const Icon(Icons.refresh),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: Column(
+    final header = SkyHeader(
+      // La carte garde au moins 40 % de l'écran, même en paysage ou avec un
+      // texte très agrandi : l'en-tête défile alors sur lui-même.
+      maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+      title: 'Carte — $_selectedAreaLabel',
+      actions: [
+        SkyIconButton(
+          tooltip: 'Actualiser cette zone',
+          icon: Icons.refresh,
+          onPressed: _loading ? null : () => _loadPois(forceRefresh: true),
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Hauteur bornée : la carte garde au moins la moitié de l'écran,
-          // même en paysage ou avec un texte très agrandi.
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+          if (_warningBanner != null) ...[
+            Notice(
+              tone: Tone.neutral,
+              onSky: true,
+              icon: _canRetry ? Icons.cloud_off : Icons.info_outline,
+              message: _warningBanner!,
+              actions: [
+                if (_canRetry)
+                  OutlinedButton.icon(
+                    onPressed: () => _loadPois(forceRefresh: true),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Réessayer'),
+                  ),
+              ],
             ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_warningBanner != null) ...[
-                    Notice(
-                      tone: Tone.neutral,
-                      icon: _canRetry ? Icons.cloud_off : Icons.info_outline,
-                      message: _warningBanner!,
-                      actions: [
-                        if (_canRetry)
-                          OutlinedButton.icon(
-                            onPressed: () => _loadPois(forceRefresh: true),
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Réessayer'),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  ButtonPair(
-                    first: OutlinedButton.icon(
-                      onPressed: _showCityPicker,
-                      icon: const Icon(Icons.location_city_outlined),
-                      label: const Text('Ville'),
-                    ),
-                    second: Tooltip(
-                      message: 'Ma position GPS',
-                      child: OutlinedButton.icon(
-                        onPressed: _useCurrentLocation,
-                        icon: const Icon(Icons.my_location),
-                        label: const Text('Près de moi'),
-                      ),
-                    ),
-                    secondFlex: 2,
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final (category, label) in const [
-                        (null, 'Tout'),
-                        (CarePoiCategory.healthCenter, 'Centres de santé'),
-                        (CarePoiCategory.pharmacy, 'Pharmacies'),
-                      ])
-                        ChoiceChip(
-                          selected: _categoryFilter == category,
-                          label: Text(label),
-                          onSelected: (_) =>
-                              setState(() => _categoryFilter = category),
-                        ),
-                      ActionChip(
-                        avatar: Icon(
-                          _showList ? Icons.map_outlined : Icons.list,
-                        ),
-                        label: Text(_showList ? 'Voir la carte' : 'Liste'),
-                        onPressed: () => setState(() => _showList = !_showList),
-                      ),
-                    ],
-                  ),
-                ],
+            const SizedBox(height: 10),
+          ],
+          ButtonPair(
+            first: OutlinedButton.icon(
+              style: pageButtonStyle(context, onSky: true),
+              onPressed: _showCityPicker,
+              icon: const Icon(Icons.location_city_outlined),
+              label: const Text('Ville'),
+            ),
+            second: Tooltip(
+              message: 'Ma position GPS',
+              child: OutlinedButton.icon(
+                style: pageButtonStyle(context, onSky: true),
+                onPressed: _useCurrentLocation,
+                icon: const Icon(Icons.my_location),
+                label: const Text('Près de moi'),
               ),
             ),
+            secondFlex: 2,
           ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (category, label) in const [
+                (null, 'Tout'),
+                (CarePoiCategory.healthCenter, 'Centres de santé'),
+                (CarePoiCategory.pharmacy, 'Pharmacies'),
+              ])
+                ChoicePill(
+                  onSky: true,
+                  selected: _categoryFilter == category,
+                  label: label,
+                  onSelected: (_) => setState(() => _categoryFilter = category),
+                ),
+              ActionChip(
+                backgroundColor: tones.skyButton,
+                side: tones.isSun ? null : BorderSide(color: tones.skyButton),
+                avatar: Icon(_showList ? Icons.map_outlined : Icons.list),
+                label: Text(_showList ? 'Voir la carte' : 'Liste'),
+                onPressed: () => setState(() => _showList = !_showList),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return Scaffold(
+      // De bas en haut : l'en-tête est peint par-dessus la carte, qui remonte
+      // ainsi sous ses coins arrondis.
+      body: Column(
+        verticalDirection: VerticalDirection.up,
+        children: [
           Expanded(
-            child: _locationPermissionDenied
-                ? AppPermissionDeniedView(
-                    title: 'Localisation refusée',
-                    explanation:
-                        'Autorisez la localisation pour centrer la carte autour de vous, '
-                        'ou sélectionnez directement une ville au Burkina Faso.',
-                    requestLabel: 'Choisir une ville',
-                    onRequestAgain: _showCityPicker,
-                    onOpenSettings: () =>
-                        ref.read(deviceChannelProvider).openAppSettings(),
+            child: showMap
+                ? Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        top: -32,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: _buildMapView(filtered),
+                      ),
+                    ],
                   )
-                : _loading && _showList
-                ? const AppLoadingView(
-                    message: 'Recherche des centres de santé et pharmacies…',
+                : _locationPermissionDenied
+                ? _scrolling(
+                    AppPermissionDeniedView(
+                      icon: Icons.location_off_outlined,
+                      title: 'Localisation refusée',
+                      explanation:
+                          'Autorisez la localisation pour centrer la carte autour de vous, '
+                          'ou sélectionnez directement une ville au Burkina Faso.',
+                      requestLabel: 'Choisir une ville',
+                      onRequestAgain: _showCityPicker,
+                      onOpenSettings: () =>
+                          ref.read(deviceChannelProvider).openAppSettings(),
+                    ),
                   )
                 : _errorMessage != null
-                ? AppErrorView(
-                    message: _errorMessage!,
-                    onRetry: () => _loadPois(forceRefresh: true),
+                ? _scrolling(
+                    AppErrorView(
+                      message: _errorMessage!,
+                      onRetry: () => _loadPois(forceRefresh: true),
+                    ),
                   )
-                : _showList
-                ? _buildListView(filtered, scheme)
-                : _buildMapView(filtered, scheme),
+                : _loading
+                ? _scrolling(
+                    const AppLoadingView(
+                      message: 'Recherche des centres de santé et pharmacies…',
+                    ),
+                  )
+                : _buildListView(filtered),
           ),
+          header,
         ],
       ),
     );
   }
 
-  Widget _buildListView(List<CarePoiEntity> items, ColorScheme scheme) {
+  /// Contenu qui passe sous la barre du bas sans y rester caché.
+  Widget _scrolling(Widget child) => SingleChildScrollView(
+    padding: EdgeInsets.fromLTRB(
+      12,
+      16,
+      12,
+      24 + MediaQuery.paddingOf(context).bottom,
+    ),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: kMaxContentWidth),
+        child: SizedBox(width: double.infinity, child: child),
+      ),
+    ),
+  );
+
+  Widget _buildListView(List<CarePoiEntity> items) {
     if (items.isEmpty) {
-      return AppEmptyView(
-        icon: Icons.location_off_outlined,
-        title: _canRetry
-            ? 'Lieux non chargés'
-            : 'Aucun lieu trouvé dans cette zone',
-        subtitle: 'La carte est parfois incomplète. Essayez une autre ville, ou actualisez avec une connexion.',
-        actionLabel: 'Choisir une ville',
-        actionIcon: Icons.location_city,
-        onAction: _showCityPicker,
+      return _scrolling(
+        AppEmptyView(
+          icon: Icons.location_off_outlined,
+          title: _canRetry
+              ? 'Lieux non chargés'
+              : 'Aucun lieu trouvé dans cette zone',
+          subtitle: 'La carte est parfois incomplète. Essayez une autre ville, ou actualisez avec une connexion.',
+          actionLabel: 'Choisir une ville',
+          actionIcon: Icons.location_city,
+          onAction: _showCityPicker,
+        ),
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const Divider(),
-      itemBuilder: (context, index) {
-        final poi = items[index];
-        return ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: _PoiSymbol(category: poi.category),
-          title: Text(poi.name),
-          subtitle: Text(
-            '${poi.category.labelFr}, à ${_distanceLabel(poi)}'
-            '${poi.address != null ? '\n${poi.address}' : ''}',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => _showPoiSheet(poi),
-        );
-      },
+    return _scrolling(
+      TileGroup(
+        indent: 70,
+        children: [
+          for (final poi in items)
+            ListTile(
+              leading: _PoiSymbol(category: poi.category),
+              title: Text(poi.name),
+              subtitle: Text(
+                '${poi.category.labelFr}, à ${_distanceLabel(poi)}'
+                '${poi.address != null ? '\n${poi.address}' : ''}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _showPoiSheet(poi),
+            ),
+        ],
+      ),
     );
   }
 
@@ -409,7 +447,9 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
     return count == 1 ? '$places enregistré' : '$places enregistrés';
   }
 
-  Widget _buildMapView(List<CarePoiEntity> items, ColorScheme scheme) {
+  Widget _buildMapView(List<CarePoiEntity> items) {
+    final scheme = Theme.of(context).colorScheme;
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return Stack(
       children: [
         Semantics(
@@ -433,10 +473,16 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
                     point: LatLng(_centerLat, _centerLng),
                     width: 36,
                     height: 36,
-                    child: Icon(
-                      Icons.my_location,
-                      color: scheme.primary,
-                      size: 28,
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.my_location,
+                        color: Color(0xFF121316),
+                        size: 28,
+                      ),
                     ),
                   ),
                   for (final poi in items)
@@ -462,13 +508,13 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
           ),
         ),
         Positioned(
-          bottom: 6,
-          right: 8,
+          bottom: bottom + 12,
+          right: 12,
           child: Material(
             color: scheme.surface,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(16),
             child: InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(16),
               onTap: () => launchUrl(
                 Uri.parse('https://www.openstreetmap.org/copyright'),
                 mode: LaunchMode.externalApplication,
@@ -494,23 +540,27 @@ class _CareMapScreenState extends ConsumerState<CareMapScreen> {
           ),
         ),
         Positioned(
-          top: 10,
+          top: 46,
           left: 12,
           child: Semantics(
             liveRegion: true,
             child: StatusBadge(
               tone: Tone.neutral,
+              onMap: true,
               icon: _loading ? Icons.sync : Icons.place_outlined,
               label: _countLabel(items.length),
             ),
           ),
         ),
         Positioned(
-          bottom: 62,
+          bottom: bottom + 72,
           left: 16,
           right: 16,
           child: Center(
             child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                side: const BorderSide(color: Colors.white, width: 3),
+              ),
               onPressed: _loading
                   ? null
                   : () {
@@ -541,9 +591,8 @@ class _PoiSymbol extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final pharmacy = category == CarePoiCategory.pharmacy;
-    // Un gris de carte peut se trouver dessous : contour blanc systématique.
+    // Couleurs fixes : le fond de carte est clair dans tous les thèmes.
     return Center(
       widthFactor: 1,
       child: Container(
@@ -551,20 +600,20 @@ class _PoiSymbol extends StatelessWidget {
         height: 38,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: pharmacy ? AppTones.of(context).success : scheme.primary,
+          color: pharmacy ? const Color(0xFF0A6B3B) : const Color(0xFF121316),
           shape: pharmacy ? BoxShape.rectangle : BoxShape.circle,
-          borderRadius: pharmacy ? BorderRadius.circular(8) : null,
-          border: Border.all(color: scheme.surface, width: 2),
+          borderRadius: pharmacy ? BorderRadius.circular(9) : null,
+          border: Border.all(color: Colors.white, width: 3),
         ),
         child: pharmacy
-            ? Icon(Icons.add, size: 26, color: scheme.surface)
-            : Text(
+            ? const Icon(Icons.add, size: 26, color: Colors.white)
+            : const Text(
                 'H',
                 textScaler: TextScaler.noScaling,
                 style: TextStyle(
                   fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: scheme.surface,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
                 ),
               ),
       ),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/ui_kit.dart';
 
 /// Bandeau pédagogique obligatoire sur les écrans médicaux et explicatifs.
@@ -14,6 +15,64 @@ class MedicalDisclaimerBanner extends StatelessWidget {
   );
 }
 
+/// État d'un écran sans contenu : grande icône, titre, phrase et actions,
+/// alignés à gauche comme le reste de la page.
+class StateMessage extends StatelessWidget {
+  const StateMessage({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.actions = const [],
+    this.color,
+    this.announce = false,
+    this.inset = 8,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? message;
+  final List<Widget> actions;
+
+  /// Couleur du texte posé sur le ciel ; celle de la page par défaut.
+  final Color? color;
+  final bool announce;
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: announce,
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: inset, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon,
+            size: 44,
+            color: color ?? Theme.of(context).colorScheme.onSurface,
+          ),
+          const SizedBox(height: 14),
+          HeadlineText(title, color: color),
+          if (message != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              message!,
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(color: color),
+            ),
+          ],
+          for (final (i, action) in actions.indexed) ...[
+            SizedBox(height: i == 0 ? 18 : 10),
+            action,
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
 /// État chargement standard accessible.
 class AppLoadingView extends StatelessWidget {
   const AppLoadingView({super.key, this.message = 'Chargement en cours…'});
@@ -21,25 +80,8 @@ class AppLoadingView extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      StateMessage(icon: Icons.schedule, title: message, announce: true);
 }
 
 /// État vide standard avec action optionnelle.
@@ -62,41 +104,19 @@ class AppEmptyView extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 56, color: scheme.primary),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: onAction,
-                icon: Icon(actionIcon ?? Icons.add),
-                label: Text(actionLabel!),
-              ),
-            ],
-          ],
+  Widget build(BuildContext context) => StateMessage(
+    icon: icon,
+    title: title,
+    message: subtitle,
+    actions: [
+      if (actionLabel != null && onAction != null)
+        PrimaryButton(
+          label: actionLabel!,
+          icon: actionIcon ?? Icons.add,
+          onPressed: onAction,
         ),
-      ),
-    );
-  }
+    ],
+  );
 }
 
 /// État erreur standard avec bouton Réessayer.
@@ -115,46 +135,27 @@ class AppErrorView extends StatelessWidget {
   final String retryLabel;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 56, color: scheme.error),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            if (onRetry != null) ...[
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: Text(retryLabel),
-              ),
-            ],
-          ],
+  Widget build(BuildContext context) => StateMessage(
+    icon: Icons.error_outline,
+    title: title,
+    message: message,
+    announce: true,
+    actions: [
+      if (onRetry != null)
+        PrimaryButton(
+          label: retryLabel,
+          icon: Icons.refresh,
+          onPressed: onRetry,
         ),
-      ),
-    );
-  }
+    ],
+  );
 }
 
 /// État permission refusée standard avec bouton vers les paramètres.
 class AppPermissionDeniedView extends StatelessWidget {
   const AppPermissionDeniedView({
     super.key,
+    required this.icon,
     required this.title,
     required this.explanation,
     this.onRequestAgain,
@@ -163,6 +164,7 @@ class AppPermissionDeniedView extends StatelessWidget {
     this.settingsLabel = 'Ouvrir les paramètres',
   });
 
+  final IconData icon;
   final String title;
   final String explanation;
   final VoidCallback? onRequestAgain;
@@ -171,64 +173,24 @@ class AppPermissionDeniedView extends StatelessWidget {
   final String settingsLabel;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.lock_person_outlined, size: 56, color: scheme.secondary),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              explanation,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 20),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              alignment: WrapAlignment.center,
-              children: [
-                if (onRequestAgain != null)
-                  FilledButton.icon(
-                    onPressed: onRequestAgain,
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: Text(requestLabel),
-                  ),
-                if (onOpenSettings != null)
-                  OutlinedButton.icon(
-                    onPressed: onOpenSettings,
-                    icon: const Icon(Icons.settings_outlined),
-                    label: Text(settingsLabel),
-                  ),
-              ],
-            ),
-          ],
+  Widget build(BuildContext context) => StateMessage(
+    icon: icon,
+    title: title,
+    message: explanation,
+    actions: [
+      if (onRequestAgain != null)
+        PrimaryButton(
+          label: requestLabel,
+          icon: Icons.check_circle_outline,
+          onPressed: onRequestAgain,
         ),
-      ),
-    );
-  }
-}
-
-/// Bandeau hors ligne réutilisable en haut d'écran.
-class AppOfflineBanner extends StatelessWidget {
-  const AppOfflineBanner({
-    super.key,
-    this.message = 'Mode hors ligne : vos rappels et votre carnet fonctionnent sans internet.',
-  });
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) =>
-      Notice(tone: Tone.neutral, icon: Icons.cloud_off, message: message);
+      if (onOpenSettings != null)
+        SecondaryButton(
+          label: settingsLabel,
+          icon: Icons.settings_outlined,
+          onPage: true,
+          onPressed: onOpenSettings,
+        ),
+    ],
+  );
 }
