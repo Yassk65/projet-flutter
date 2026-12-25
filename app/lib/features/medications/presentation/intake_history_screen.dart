@@ -2,7 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/medications/domain/medication_entities.dart';
+import 'package:sante_faso/features/medications/presentation/intake_widgets.dart';
 import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
 
 class IntakeHistoryScreen extends ConsumerWidget {
@@ -13,69 +17,97 @@ class IntakeHistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final historyAsync = ref.watch(intakeHistoryProvider(medicationId));
-    final fmt = DateFormat('dd/MM/yyyy HH:mm', 'fr_FR');
-    final scheme = Theme.of(context).colorScheme;
+    final day = DateFormat('EEEE d MMMM', 'fr_FR');
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Historique des prises')),
-      body: historyAsync.when(
-        loading: () => const AppLoadingView(),
-        error: (_, _) => AppErrorView(
-          message: 'Impossible de charger l\'historique des prises.',
-          onRetry: () => ref.invalidate(intakeHistoryProvider(medicationId)),
-        ),
+    return SkyPage(
+      header: const SkyHeader(
+        back: true,
+        title: 'Historique des prises',
+        scene: Scenes.medicaments,
+      ),
+      children: historyAsync.when(
+        loading: () => const [AppLoadingView()],
+        error: (_, _) => [
+          AppErrorView(
+            message: 'Impossible de charger l\'historique des prises.',
+            onRetry: () => ref.invalidate(intakeHistoryProvider(medicationId)),
+          ),
+        ],
         data: (logs) {
           if (logs.isEmpty) {
-            return const AppEmptyView(
-              icon: Icons.history,
-              title: 'Aucun historique pour l\'instant',
-              subtitle:
-                  'Vos prises validées, reportées ou oubliées apparaîtront ici.',
-            );
+            return const [
+              AppEmptyView(
+                icon: Icons.history,
+                title: 'Aucun historique pour l\'instant',
+                subtitle: 'Vos prises validées, reportées ou oubliées apparaîtront ici.',
+              ),
+            ];
           }
-
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: logs.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final log = logs[index];
-              final statusColor = switch (log.status) {
-                IntakeStatus.taken => scheme.primary,
-                IntakeStatus.missed => scheme.error,
-                IntakeStatus.snoozed => scheme.secondary,
-                _ => scheme.onSurfaceVariant,
-              };
-
-              return Card(
-                child: ListTile(
-                  leading: Icon(
-                    switch (log.status) {
-                      IntakeStatus.taken => Icons.check_circle,
-                      IntakeStatus.missed => Icons.warning_amber,
-                      IntakeStatus.snoozed => Icons.snooze,
-                      IntakeStatus.skipped => Icons.block,
-                      IntakeStatus.pending => Icons.schedule,
-                    },
-                    color: statusColor,
-                  ),
-                  title: Text('${log.medicationName} (${log.dosageText})'),
-                  subtitle: Text(
-                    'Prévu : ${fmt.format(log.scheduledAt)}'
-                    '${log.actionAt != null ? '\nRéponse : ${fmt.format(log.actionAt!)}' : ''}',
-                  ),
-                  trailing: Text(
-                    log.status.labelFr,
-                    style: TextStyle(
-                      color: statusColor,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
+          final days = <DateTime, List<IntakeLogEntity>>{};
+          for (final log in logs) {
+            days
+                .putIfAbsent(DateUtils.dateOnly(log.scheduledAt), () => [])
+                .add(log);
+          }
+          return [
+            for (final MapEntry(key: date, value: dayLogs) in days.entries) ...[
+              SectionTitle(day.format(date)),
+              TileGroup(
+                indent: 16,
+                children: [for (final log in dayLogs) _HistoryRow(log: log)],
+              ),
+            ],
+          ];
         },
+      ),
+    );
+  }
+}
+
+class _HistoryRow extends StatelessWidget {
+  const _HistoryRow({required this.log});
+
+  final IntakeLogEntity log;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final (tone, icon) = intakeLook(log.status);
+    final time = Text(formatTime(log.scheduledAt), style: text.titleLarge);
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(log.medicationName, style: text.titleSmall),
+        Text(
+          log.actionAt == null
+              ? log.dosageText
+              : '${log.dosageText}, réponse à ${formatTime(log.actionAt!)}',
+          style: text.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 8),
+        StatusBadge(tone: tone, icon: icon, label: log.status.labelFr),
+      ],
+    );
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: hasLargeText(context)
+            ? SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [time, details],
+                ),
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 80, child: time),
+                  Expanded(child: details),
+                ],
+              ),
       ),
     );
   }

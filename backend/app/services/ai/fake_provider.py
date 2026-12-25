@@ -20,7 +20,7 @@ class FakePrescriptionAiProvider:
 
     @property
     def provider_label(self) -> str:
-        return "Service de démonstration local (Fake — aucun envoi externe)"
+        return "Exemple intégré, sans lecture de la photo"
 
     async def analyze_prescription(
         self,
@@ -32,8 +32,8 @@ class FakePrescriptionAiProvider:
         _ = (image_bytes, mime_type, locale)
         return RawAiExtractionPayload(
             summary=(
-                "Extrait de démonstration (non vérifié) : relisez chaque ligne face "
-                "à la photo de votre ordonnance avant toute validation."
+                "Exemple de résultat : ces lignes ne viennent pas de votre photo. "
+                "Ne les validez pas comme votre traitement."
             ),
             items=[
                 ExtractedPrescriptionItem(
@@ -46,7 +46,7 @@ class FakePrescriptionAiProvider:
                     suggested_times_minutes=[8 * 60, 20 * 60],
                     needs_verification_fields=[],
                     pedagogical_explanation=(
-                        "Explication pédagogique non vérifiée : traitement couramment prescrit "
+                        "Explication non vérifiée : traitement couramment prescrit "
                         "dans le suivi du diabète de type 2. Vérifiez toujours le nom et la dose "
                         "avec votre médecin ou pharmacien."
                     ),
@@ -61,7 +61,7 @@ class FakePrescriptionAiProvider:
                     suggested_times_minutes=[],
                     needs_verification_fields=["dosage", "frequency", "duration"],
                     pedagogical_explanation=(
-                        "Explication pédagogique non vérifiée : certaines mentions sur la photo "
+                        "Explication non vérifiée : certaines mentions sur la photo "
                         "sont peu lisibles et doivent impérativement être vérifiées face à l'ordonnance "
                         "ou auprès du pharmacien."
                     ),

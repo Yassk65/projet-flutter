@@ -1,9 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/health_log/domain/health_log_entities.dart';
 import 'package:sante_faso/features/health_log/presentation/health_log_providers.dart';
 import 'package:sante_faso/features/profile/domain/patient_profile.dart';
@@ -21,28 +27,15 @@ class _HealthLogScreenState extends ConsumerState<HealthLogScreen> {
   int _rangeDays = 30;
 
   Future<void> _confirmDelete(HealthMeasurementEntity m) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Supprimer cette entrée ?'),
-        content: const Text('Cette mesure sera retirée de votre carnet local.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDestructive(
+      context,
+      title: 'Supprimer cette mesure ?',
+      message:
+          '« ${m.type.labelFr} » du ${DateFormat('d MMMM à HH:mm', 'fr_FR').format(m.measuredAt)} '
+          'sera retirée de votre carnet.',
+      confirmLabel: 'Supprimer',
     );
-    if (ok != true) return;
+    if (!confirmed) return;
     final repo = await ref.read(healthLogRepositoryProvider.future);
     await repo.deleteMeasurement(m.id);
   }
@@ -54,147 +47,172 @@ class _HealthLogScreenState extends ConsumerState<HealthLogScreen> {
         profile?.preferredGlucoseUnit ?? GlucoseDisplayUnit.gPerL;
     final filter = HealthLogFilter(type: _selectedType, rangeDays: _rangeDays);
     final itemsAsync = ref.watch(healthMeasurementsProvider(filter));
-    final fmt = DateFormat('dd/MM/yyyy HH:mm', 'fr_FR');
+    final items = itemsAsync.value ?? const <HealthMeasurementEntity>[];
+    final chartItems = items.isEmpty
+        ? const <HealthMeasurementEntity>[]
+        : _buildChartItems(items);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Carnet de suivi')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(
-          _selectedType == null
-              ? '/health-log/new'
-              : '/health-log/new?type=${_selectedType!.code}',
+    void addMeasurement() => context.push(
+      _selectedType == null
+          ? '/health-log/new'
+          : '/health-log/new?type=${_selectedType!.code}',
+    );
+
+    final filters = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        ChoicePill(
+          selected: _selectedType == null,
+          label: 'Tout',
+          onSelected: (_) => setState(() => _selectedType = null),
         ),
-        icon: const Icon(Icons.add),
-        label: const Text('Ajouter'),
+        for (final t in HealthMeasurementType.values)
+          ChoicePill(
+            selected: _selectedType == t,
+            label: t.labelFr,
+            onSelected: (_) => setState(() => _selectedType = t),
+          ),
+      ],
+    );
+    final period = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Période', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final days in const [7, 30, 90])
+              ChoicePill(
+                selected: _rangeDays == days,
+                label: '$days jours',
+                onSelected: (_) => setState(() => _rangeDays = days),
+              ),
+          ],
+        ),
+      ],
+    );
+
+    return SkyPage(
+      header: SkyHeader(
+        title: 'Carnet de suivi',
+        subtitle: 'Prêt pour votre prochaine consultation.',
+        scene: Scenes.soignante,
+        panel: Panel(
+          raised: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              filters,
+              if (chartItems.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                _LastMeasurement(
+                  measurement: chartItems.last,
+                  glucoseUnit: displayUnit,
+                ),
+                const SizedBox(height: 16),
+                PrimaryButton(
+                  label: 'Ajouter une mesure',
+                  icon: Icons.add,
+                  onPressed: addMeasurement,
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      children: [
+        if (chartItems.isNotEmpty) ...[
+          Panel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      ChoiceChip(
-                        selected: _selectedType == null,
-                        label: const Text('Tout'),
-                        onSelected: (_) => setState(() => _selectedType = null),
-                      ),
-                      const SizedBox(width: 8),
-                      for (final t in HealthMeasurementType.values) ...[
-                        ChoiceChip(
-                          selected: _selectedType == t,
-                          label: Text(t.labelFr),
-                          onSelected: (_) => setState(() => _selectedType = t),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                    ],
-                  ),
+                _HealthTrend(
+                  type: chartItems.first.type,
+                  items: chartItems,
+                  glucoseUnit: displayUnit,
+                  rangeDays: _rangeDays,
                 ),
-                const SizedBox(height: 8),
-                SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(value: 7, label: Text('7 jours')),
-                    ButtonSegment(value: 30, label: Text('30 jours')),
-                    ButtonSegment(value: 90, label: Text('90 jours')),
-                  ],
-                  selected: {_rangeDays},
-                  onSelectionChanged: (s) =>
-                      setState(() => _rangeDays = s.first),
-                ),
+                const SizedBox(height: 14),
+                period,
               ],
             ),
           ),
-          Expanded(
-            child: itemsAsync.when(
-              loading: () => const AppLoadingView(),
-              error: (_, _) => AppErrorView(
-                message: 'Impossible de charger votre carnet de suivi.',
-                onRetry: () => ref.invalidate(healthMeasurementsProvider(filter)),
-              ),
-              data: (items) {
-                if (items.isEmpty) {
-                  return AppEmptyView(
+          const SizedBox(height: 12),
+        ],
+        ...itemsAsync.when(
+          loading: () => const [AppLoadingView()],
+          error: (_, _) => [
+            AppErrorView(
+              message: 'Impossible de charger votre carnet de suivi.',
+              onRetry: () => ref.invalidate(healthMeasurementsProvider(filter)),
+            ),
+          ],
+          data: (items) => items.isEmpty
+              ? [
+                  AppEmptyView(
                     icon: Icons.monitor_heart_outlined,
                     title: 'Aucune mesure sur cette période',
-                    subtitle:
-                        'Notez votre tension, votre glycémie ou vos symptômes hors ligne pour les montrer à votre médecin ou au CSPS.',
+                    subtitle: 'Notez votre tension, votre glycémie ou un symptôme, puis montrez le carnet à votre médecin ou au CSPS.',
                     actionLabel: 'Ajouter une mesure',
-                    actionIcon: Icons.add,
-                    onAction: () => context.push('/health-log/new'),
-                  );
-                }
+                    onAction: addMeasurement,
+                  ),
+                  const SizedBox(height: 16),
+                  PageText(child: period),
+                ]
+              : _buildEntries(items, displayUnit),
+        ),
+      ],
+    );
+  }
 
-                final chartItems = _buildChartItems(items);
-
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  children: [
-                    const MedicalDisclaimerBanner(
-                      compact: true,
-                      message:
-                          'Ce carnet enregistre vos chiffres sans les interpréter. '
-                          'Montrez votre historique à votre médecin, pharmacien ou CSPS.',
-                    ),
-                    const SizedBox(height: 14),
-                    if (chartItems.isNotEmpty) ...[
-                      _HealthTrendCard(
-                        type: _selectedType ??
-                            (chartItems.first.type),
-                        items: chartItems,
-                        glucoseUnit: displayUnit,
-                        rangeDays: _rangeDays,
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    Text(
-                      'Historique (${items.length})',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    for (final m in items) ...[
-                      Card(
-                        child: ListTile(
-                          leading: Icon(
-                            switch (m.type) {
-                              HealthMeasurementType.bloodPressure =>
-                                Icons.favorite_outline,
-                              HealthMeasurementType.bloodGlucose =>
-                                Icons.water_drop_outlined,
-                              HealthMeasurementType.symptom =>
-                                Icons.healing_outlined,
-                            },
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          title: Text(
-                            m.primaryDisplayValue(displayUnit),
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          subtitle: Text(
-                            '${m.type.labelFr} • ${fmt.format(m.measuredAt)}'
-                            '${m.note != null ? '\n${m.note}' : ''}',
-                          ),
-                          trailing: IconButton(
-                            tooltip: 'Supprimer',
-                            onPressed: () => _confirmDelete(m),
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                  ],
-                );
+  List<Widget> _buildEntries(
+    List<HealthMeasurementEntity> items,
+    GlucoseDisplayUnit displayUnit,
+  ) {
+    final fmt = DateFormat('EEE d MMM à HH:mm', 'fr_FR');
+    return [
+      const MedicalDisclaimerBanner(
+        message:
+            'Le carnet enregistre vos chiffres sans les interpréter. '
+            'Montrez-le à votre médecin, votre pharmacien ou au CSPS.',
+      ),
+      SectionTitle('Historique (${items.length})'),
+      TileGroup(
+        children: [
+          for (final m in items)
+            ListTile(
+              contentPadding: const EdgeInsets.only(left: 16, right: 6),
+              leading: switch (m.type) {
+                HealthMeasurementType.bloodPressure => const IconBadge(
+                  Icons.favorite_outline,
+                  Hue.coral,
+                ),
+                HealthMeasurementType.bloodGlucose => const IconBadge(
+                  Icons.water_drop_outlined,
+                  Hue.sky,
+                ),
+                HealthMeasurementType.symptom => const IconBadge(
+                  Icons.healing_outlined,
+                  Hue.lilac,
+                ),
               },
+              title: Text(m.primaryDisplayValue(displayUnit)),
+              subtitle: Text(
+                '${m.type.labelFr}, ${fmt.format(m.measuredAt)}'
+                '${m.note != null ? '\n${m.note}' : ''}',
+              ),
+              trailing: IconButton(
+                tooltip: 'Supprimer cette mesure',
+                onPressed: () => _confirmDelete(m),
+                icon: const Icon(Icons.delete_outline),
+              ),
             ),
-          ),
         ],
       ),
-    );
+    ];
   }
 
   List<HealthMeasurementEntity> _buildChartItems(
@@ -211,8 +229,54 @@ class _HealthLogScreenState extends ConsumerState<HealthLogScreen> {
   }
 }
 
-class _HealthTrendCard extends StatelessWidget {
-  const _HealthTrendCard({
+/// La mesure la plus récente, en grand.
+class _LastMeasurement extends StatelessWidget {
+  const _LastMeasurement({
+    required this.measurement,
+    required this.glucoseUnit,
+  });
+
+  final HealthMeasurementEntity measurement;
+  final GlucoseDisplayUnit glucoseUnit;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final m = measurement;
+    final parts = switch (m.type) {
+      HealthMeasurementType.bloodPressure => [
+        '${m.systolicMmhg}/${m.diastolicMmhg}',
+        'mmHg',
+      ],
+      HealthMeasurementType.bloodGlucose =>
+        m.glucoseMgDl == null
+            ? ['-']
+            : glucoseUnit.formatFromMgDl(m.glucoseMgDl!).split(' '),
+      HealthMeasurementType.symptom => ['${m.symptomSeverity}/5'],
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Dernière mesure', style: text.titleSmall),
+        const SizedBox(height: 6),
+        HeroNumber(
+          parts.first,
+          unit: parts.length > 1 ? parts.last : null,
+          color: scheme.primary,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          DateFormat('EEEE d MMMM à HH:mm', 'fr_FR').format(m.measuredAt),
+          style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+class _HealthTrend extends StatelessWidget {
+  const _HealthTrend({
     required this.type,
     required this.items,
     required this.glucoseUnit,
@@ -227,160 +291,197 @@ class _HealthTrendCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final lines = <LineChartBarData>[];
+    final text = Theme.of(context).textTheme;
 
-    if (type == HealthMeasurementType.bloodPressure) {
-      final sysSpots = <FlSpot>[];
-      final diaSpots = <FlSpot>[];
-      for (var i = 0; i < items.length; i++) {
-        final m = items[i];
-        if (m.systolicMmhg != null) {
-          sysSpots.add(FlSpot(i.toDouble(), m.systolicMmhg!.toDouble()));
-        }
-        if (m.diastolicMmhg != null) {
-          diaSpots.add(FlSpot(i.toDouble(), m.diastolicMmhg!.toDouble()));
-        }
-      }
-      if (sysSpots.isNotEmpty) {
-        lines.add(
-          LineChartBarData(
-            spots: sysSpots,
-            isCurved: false,
-            color: scheme.primary,
-            barWidth: 3,
-            dotData: const FlDotData(show: true),
-          ),
-        );
-      }
-      if (diaSpots.isNotEmpty) {
-        lines.add(
-          LineChartBarData(
-            spots: diaSpots,
-            isCurved: false,
-            color: scheme.secondary,
-            barWidth: 3,
-            dotData: const FlDotData(show: true),
-          ),
-        );
-      }
-    } else if (type == HealthMeasurementType.bloodGlucose) {
-      final spots = <FlSpot>[];
-      for (var i = 0; i < items.length; i++) {
-        final mgDl = items[i].glucoseMgDl;
-        if (mgDl != null) {
-          spots.add(FlSpot(i.toDouble(), glucoseUnit.fromMgDl(mgDl)));
-        }
-      }
-      if (spots.isNotEmpty) {
-        lines.add(
-          LineChartBarData(
-            spots: spots,
-            isCurved: false,
-            color: scheme.primary,
-            barWidth: 3,
-            dotData: const FlDotData(show: true),
-          ),
-        );
-      }
-    } else {
-      final spots = <FlSpot>[];
-      for (var i = 0; i < items.length; i++) {
-        final sev = items[i].symptomSeverity;
-        if (sev != null) {
-          spots.add(FlSpot(i.toDouble(), sev.toDouble()));
-        }
-      }
-      if (spots.isNotEmpty) {
-        lines.add(
-          LineChartBarData(
-            spots: spots,
-            isCurved: false,
-            color: scheme.secondary,
-            barWidth: 3,
-            dotData: const FlDotData(show: true),
-          ),
-        );
-      }
+    final second = AppTones.of(context).hues[Hue.coral]!.$2;
+
+    // La seconde série se distingue par un trait pointillé et des points
+    // carrés, pas seulement par sa couleur.
+    LineChartBarData? series(
+      double? Function(HealthMeasurementEntity) valueOf, {
+      bool secondary = false,
+    }) {
+      final color = secondary ? second : scheme.primary;
+      final spots = [
+        for (var i = 0; i < items.length; i++)
+          if (valueOf(items[i]) case final value?) FlSpot(i.toDouble(), value),
+      ];
+      if (spots.isEmpty) return null;
+      return LineChartBarData(
+        spots: spots,
+        color: color,
+        barWidth: 3,
+        dashArray: secondary ? const [8, 5] : null,
+        dotData: FlDotData(
+          getDotPainter: (_, _, _, _) => secondary
+              ? FlDotSquarePainter(size: 9, color: color, strokeWidth: 0)
+              : FlDotCirclePainter(radius: 5, color: color, strokeWidth: 0),
+        ),
+      );
     }
 
-    if (lines.isEmpty) return const SizedBox.shrink();
-
-    final title = switch (type) {
-      HealthMeasurementType.bloodPressure =>
-        'Tension artérielle (mmHg) — $rangeDays j',
-      HealthMeasurementType.bloodGlucose =>
-        'Glycémie (${glucoseUnit.symbol}) — $rangeDays j',
-      HealthMeasurementType.symptom => 'Gravité des symptômes (1–5) — $rangeDays j',
+    final lines = switch (type) {
+      HealthMeasurementType.bloodPressure => [
+        ?series((m) => m.systolicMmhg?.toDouble()),
+        ?series((m) => m.diastolicMmhg?.toDouble(), secondary: true),
+      ],
+      HealthMeasurementType.bloodGlucose => [
+        ?series(
+          (m) => m.glucoseMgDl == null
+              ? null
+              : glucoseUnit.fromMgDl(m.glucoseMgDl!),
+        ),
+      ],
+      HealthMeasurementType.symptom => [
+        ?series((m) => m.symptomSeverity?.toDouble()),
+      ],
     };
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            if (type == HealthMeasurementType.bloodPressure) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Vert : systolique • Orange : diastolique',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+    if (lines.isEmpty) return const SizedBox.shrink();
+    final values = [for (final line in lines) ...line.spots.map((s) => s.y)];
+    final (:min, :max, :step) = type == HealthMeasurementType.symptom
+        ? (min: 0.0, max: 5.0, step: 1.0)
+        : roundAxis(values);
+    // Trois dates au plus : début, milieu et fin de période.
+    final labelled = {0, (items.length - 1) ~/ 2, items.length - 1};
+
+    final title = switch (type) {
+      HealthMeasurementType.bloodPressure => 'Tension (mmHg)',
+      HealthMeasurementType.bloodGlucose => 'Glycémie (${glucoseUnit.symbol})',
+      HealthMeasurementType.symptom => 'Gravité des symptômes (1 à 5)',
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('$title, $rangeDays derniers jours', style: text.titleSmall),
+        if (type == HealthMeasurementType.bloodPressure) ...[
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 16,
+            children: [
+              _LegendEntry(
+                icon: Icons.circle,
+                color: scheme.primary,
+                label: 'Systolique',
+              ),
+              _LegendEntry(
+                icon: Icons.square,
+                color: second,
+                label: 'Diastolique (pointillé)',
               ),
             ],
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 190,
-              child: LineChart(
-                LineChartData(
-                  lineBarsData: lines,
-                  minY: type == HealthMeasurementType.symptom ? 0 : null,
-                  maxY: type == HealthMeasurementType.symptom ? 5.5 : null,
-                  gridData: const FlGridData(show: true),
-                  borderData: FlBorderData(
-                    show: true,
-                    border: Border.all(color: scheme.outlineVariant),
+          ),
+        ],
+        const SizedBox(height: 16),
+        // Les valeurs sont lues dans l'historique, pas dans le dessin.
+        ExcludeSemantics(
+          child: SizedBox(
+            height: 200,
+            child: LineChart(
+              LineChartData(
+                lineBarsData: lines,
+                minY: min,
+                maxY: max,
+                gridData: FlGridData(
+                  drawVerticalLine: false,
+                  horizontalInterval: step,
+                  getDrawingHorizontalLine: (_) =>
+                      FlLine(color: scheme.outlineVariant, strokeWidth: 1),
+                ),
+                borderData: FlBorderData(show: false),
+                titlesData: FlTitlesData(
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
                   ),
-                  titlesData: FlTitlesData(
-                    topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      interval: 1,
+                      reservedSize: 28,
+                      getTitlesWidget: (value, meta) {
+                        final idx = value.round();
+                        if (idx != value || !labelled.contains(idx)) {
+                          return const SizedBox.shrink();
+                        }
+                        return SideTitleWidget(
+                          meta: meta,
+                          fitInside: SideTitleFitInsideData.fromTitleMeta(
+                            meta,
+                            distanceFromEdge: 0,
+                          ),
+                          child: Text(
+                            DateFormat('dd/MM').format(items[idx].measuredAt),
+                            style: text.bodySmall?.copyWith(fontSize: 13),
+                            textScaler: TextScaler.noScaling,
+                          ),
+                        );
+                      },
                     ),
-                    rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        interval: (items.length / 4).clamp(1, 100),
-                        getTitlesWidget: (value, meta) {
-                          final idx = value.round();
-                          if (idx < 0 || idx >= items.length) {
-                            return const SizedBox.shrink();
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text(
-                              DateFormat('dd/MM').format(items[idx].measuredAt),
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    leftTitles: const AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 44,
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 44,
+                      interval: step,
+                      getTitlesWidget: (value, meta) => SideTitleWidget(
+                        meta: meta,
+                        child: Text(
+                          meta.formattedValue.replaceAll('.', ','),
+                          style: text.bodySmall?.copyWith(fontSize: 13),
+                          textScaler: TextScaler.noScaling,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
+}
+
+/// Bornes et pas « ronds » pour l'axe vertical : 80, 100, 120 plutôt que 82, 145.
+({double min, double max, double step}) roundAxis(List<double> values) {
+  final low = values.reduce(math.min);
+  final high = values.reduce(math.max);
+  final span = high - low;
+  const steps = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0];
+  final step = steps.firstWhere((s) => span / s <= 4, orElse: () => 200);
+  final min = ((low / step).floor() * step).toDouble();
+  var max = ((high / step).ceil() * step).toDouble();
+  if (max <= min) max = min + step;
+  return (min: min, max: max, step: step);
+}
+
+class _LegendEntry extends StatelessWidget {
+  const _LegendEntry({
+    required this.icon,
+    required this.color,
+    required this.label,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: [
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Icon(icon, size: 14, color: color),
+        ),
+        TextSpan(text: ' $label'),
+      ],
+    ),
+    style: Theme.of(context).textTheme.bodyMedium,
+  );
 }

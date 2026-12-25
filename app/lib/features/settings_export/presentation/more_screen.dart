@@ -5,7 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sante_faso/core/providers/core_providers.dart';
+import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
 import 'package:sante_faso/features/prescriptions/presentation/prescription_providers.dart';
 import 'package:sante_faso/features/profile/domain/patient_profile.dart';
@@ -14,7 +19,7 @@ import 'package:sante_faso/features/settings_export/data/patient_data_exporter.d
 import 'package:sante_faso/features/settings_export/presentation/export_providers.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Onglet « Plus » : profil, compte, consentements, préférences (unité, thème,
+/// Onglet « Mon espace » : profil, compte, consentements, préférences (unité, thème,
 /// verrouillage automatique, délai oublié), export PDF/JSON, suppression totale
 /// (appareil + serveur), ressources OMS et mentions légales.
 class MoreScreen extends ConsumerStatefulWidget {
@@ -61,15 +66,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         ShareParams(
           files: [XFile(file.path, mimeType: 'application/pdf')],
           subject: 'SANTÉ+ FASO — Carnet patient (PDF)',
-          text:
-              'Carnet personnel généré depuis SANTÉ+ FASO (ne constitue pas un diagnostic médical).',
+          text: 'Carnet personnel généré depuis SANTÉ+ FASO (ne constitue pas un diagnostic médical).',
         ),
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Impossible de générer l\'export PDF.')),
-      );
+      showMessage(context, 'Impossible de générer l\'export PDF.');
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -96,9 +98,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Impossible de générer l\'export JSON.')),
-      );
+      showMessage(context, 'Impossible de générer l\'export JSON.');
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -109,84 +109,43 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final isSignedIn = await api.isSignedIn();
     if (!mounted) return;
 
-    final first = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Supprimer toutes mes données ?'),
-        content: Text(
-          isSignedIn
-              ? 'Cette action supprimera définitivement votre compte et vos consentements '
-                  'sur le serveur, ainsi que votre profil, vos médicaments, vos rappels, '
-                  'votre carnet, vos photos chiffrées et votre code PIN sur ce téléphone.'
-              : 'Cette action supprimera définitivement votre profil, vos médicaments, '
-                  'vos rappels, votre carnet, vos photos chiffrées et votre code PIN sur ce téléphone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Continuer'),
-          ),
-        ],
-      ),
+    final first = await askConfirmation(
+      context,
+      title: 'Supprimer toutes mes données ?',
+      message: isSignedIn
+          ? 'Cette action supprimera définitivement votre compte et vos consentements '
+                'sur le serveur, ainsi que votre profil, vos médicaments, vos rappels, '
+                'votre carnet, vos photos chiffrées et votre code PIN sur ce téléphone.'
+          : 'Cette action supprimera définitivement votre profil, vos médicaments, '
+                'vos rappels, votre carnet, vos photos chiffrées et votre code PIN sur ce téléphone.',
+      confirmLabel: 'Continuer',
     );
-    if (first != true || !mounted) return;
+    if (!first || !mounted) return;
 
-    final second = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirmation finale irréversible'),
-        content: const Text(
+    final second = await confirmDestructive(
+      context,
+      title: 'Confirmation finale irréversible',
+      message:
           'Toutes vos données seront définitivement effacées. '
           'Pensez à faire un export PDF ou JSON avant si besoin.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Tout supprimer'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Tout supprimer',
     );
-    if (second != true || !mounted) return;
+    if (!second || !mounted) return;
 
     if (isSignedIn) {
       try {
         await api.deleteServerAccount();
       } catch (_) {
         if (!mounted) return;
-        final localOnly = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Serveur injoignable'),
-            content: const Text(
+        final localOnly = await confirmDestructive(
+          context,
+          title: 'Serveur injoignable',
+          message:
               'Impossible de joindre le serveur pour supprimer votre compte en ligne. '
               'Souhaitez-vous quand même supprimer toutes les données sur ce téléphone maintenant ?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Annuler'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Effacer localement'),
-              ),
-            ],
-          ),
+          confirmLabel: 'Effacer localement',
         );
-        if (localOnly != true) return;
+        if (!localOnly) return;
       }
     }
 
@@ -198,269 +157,230 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final profileAsync = ref.watch(primaryProfileProvider);
     final lockState = ref.watch(lockControllerProvider);
     final scheme = Theme.of(context).colorScheme;
+    const chevron = Icon(Icons.chevron_right);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Plus'),
+    final current = profileAsync.value;
+
+    return SkyPage(
+      header: SkyHeader(
+        title: 'Mon espace',
+        subtitle: 'Vos réglages, vos proches, vos données.',
+        scene: Scenes.famille,
         actions: [
-          IconButton(
+          SkyIconButton(
             tooltip: 'Verrouiller maintenant',
+            icon: Icons.lock_outline,
             onPressed: () =>
                 ref.read(lockControllerProvider.notifier).lockNow(),
-            icon: const Icon(Icons.lock_outline),
           ),
         ],
+        panel: current == null
+            ? null
+            : TileGroup(
+                children: [
+                  ListTile(
+                    leading: const IconBadge(Icons.person_outline, Hue.coral),
+                    title: Text(current.displayName),
+                    subtitle: Text(
+                      current.conditions.isEmpty
+                          ? 'Compléter mon profil'
+                          : current.conditions
+                                .map((c) => c.displayLabel)
+                                .join(', '),
+                    ),
+                    trailing: chevron,
+                    onTap: () => context.push('/profile/edit'),
+                  ),
+                ],
+              ),
       ),
-      body: profileAsync.when(
-        loading: () => const AppLoadingView(),
-        error: (_, _) => AppErrorView(
-          message: 'Impossible de charger vos préférences.',
-          onRetry: () => ref.invalidate(primaryProfileProvider),
-        ),
+      children: profileAsync.when(
+        loading: () => const [AppLoadingView()],
+        error: (_, _) => [
+          AppErrorView(
+            message: 'Impossible de charger vos préférences.',
+            onRetry: () => ref.invalidate(primaryProfileProvider),
+          ),
+        ],
         data: (profile) {
           if (profile == null) {
-            return const AppEmptyView(
-              icon: Icons.person_off_outlined,
-              title: 'Profil introuvable',
-              subtitle: 'Créez un profil patient pour gérer vos paramètres.',
-            );
+            return const [
+              AppEmptyView(
+                icon: Icons.person_off_outlined,
+                title: 'Profil introuvable',
+                subtitle: 'Créez un profil patient pour gérer vos paramètres.',
+              ),
+            ];
           }
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.person_outline, size: 32),
-                  title: Text(profile.displayName),
-                  subtitle: Text(
-                    profile.conditions.isEmpty
-                        ? 'Aucune maladie renseignée'
-                        : profile.conditions
-                              .map((c) => c.displayLabel)
-                              .join(', '),
+          return [
+            const SectionTitle('Montrer mon carnet au médecin'),
+            PrimaryButton(
+              label: 'Exporter en PDF',
+              busyLabel: 'Préparation du document…',
+              icon: Icons.picture_as_pdf_outlined,
+              busy: _exporting,
+              onPressed: _exportPdf,
+            ),
+            const SectionTitle('Préférences'),
+            TileGroup(
+              children: [
+                ChoiceTile<String>(
+                  icon: Icons.brightness_6_outlined,
+                  hue: Hue.sun,
+                  title: 'Affichage',
+                  help: '« Plein soleil » met le contraste et la luminosité au maximum.',
+                  value: profile.themeMode,
+                  options: const {
+                    'system': 'Automatique',
+                    'light': 'Clair',
+                    'dark': 'Sombre',
+                    sunThemeMode: 'Plein soleil',
+                  },
+                  onChanged: (v) => _updatePref(profile.id, themeMode: v),
+                ),
+                ChoiceTile<GlucoseDisplayUnit>(
+                  icon: Icons.water_drop_outlined,
+                  hue: Hue.coral,
+                  title: 'Unité de glycémie',
+                  help: 'Choisissez celle affichée par votre lecteur.',
+                  value: profile.preferredGlucoseUnit,
+                  options: {
+                    for (final u in GlucoseDisplayUnit.values) u: u.symbol,
+                  },
+                  onChanged: (v) => _updatePref(profile.id, unit: v),
+                ),
+                ChoiceTile<int>(
+                  icon: Icons.schedule_outlined,
+                  hue: Hue.lilac,
+                  title: 'Noter une prise « Oubliée »',
+                  help: 'Après combien de temps sans réponse ?',
+                  value: profile.missedDelayMinutes,
+                  options: const {
+                    60: 'Après 1 heure',
+                    120: 'Après 2 heures',
+                    180: 'Après 3 heures',
+                    240: 'Après 4 heures',
+                  },
+                  onChanged: (v) =>
+                      _updatePref(profile.id, missedDelayMinutes: v),
+                ),
+                ChoiceTile<int>(
+                  icon: Icons.timer_outlined,
+                  hue: Hue.sky,
+                  title: 'Verrouillage automatique',
+                  help: 'Quand vous quittez l\'application.',
+                  value: profile.autoLockSeconds,
+                  options: const {
+                    0: 'Immédiat',
+                    60: 'Après 1 minute',
+                    300: 'Après 5 minutes',
+                    -1: 'Manuel uniquement',
+                  },
+                  onChanged: (v) => _updatePref(profile.id, autoLockSeconds: v),
+                ),
+                if (lockState.biometricAvailable)
+                  SwitchListTile(
+                    secondary: const IconBadge(Icons.fingerprint, Hue.mint),
+                    title: const Text('Déverrouillage biométrique'),
+                    subtitle: const Text('Le code PIN reste en secours'),
+                    value: lockState.biometricEnabled,
+                    onChanged: (v) => ref
+                        .read(lockControllerProvider.notifier)
+                        .setBiometricEnabled(v),
                   ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/profile/edit'),
+              ],
+            ),
+            const SectionTitle('Scan d\'ordonnance'),
+            TileGroup(
+              children: [
+                ListTile(
+                  leading: const IconBadge(
+                    Icons.document_scanner_outlined,
+                    Hue.sky,
+                  ),
+                  title: const Text('Mes ordonnances'),
+                  trailing: chevron,
+                  onTap: () => context.push('/scan'),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Préférences',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.water_drop_outlined),
-                      title: const Text('Unité de glycémie'),
-                      subtitle: Text(profile.preferredGlucoseUnit.symbol),
-                      trailing: DropdownButton<GlucoseDisplayUnit>(
-                        value: profile.preferredGlucoseUnit,
-                        underline: const SizedBox.shrink(),
-                        items: GlucoseDisplayUnit.values
-                            .map(
-                              (u) => DropdownMenuItem(
-                                value: u,
-                                child: Text(u.symbol),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) {
-                          if (v != null) _updatePref(profile.id, unit: v);
-                        },
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.brightness_6_outlined),
-                      title: const Text('Thème'),
-                      trailing: DropdownButton<String>(
-                        value: profile.themeMode,
-                        underline: const SizedBox.shrink(),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'system',
-                            child: Text('Système'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'light',
-                            child: Text('Clair'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'dark',
-                            child: Text('Sombre'),
-                          ),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) _updatePref(profile.id, themeMode: v);
-                        },
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.timer_outlined),
-                      title: const Text('Verrouillage automatique'),
-                      trailing: DropdownButton<int>(
-                        value: profile.autoLockSeconds,
-                        underline: const SizedBox.shrink(),
-                        items: const [
-                          DropdownMenuItem(value: 0, child: Text('Immédiat')),
-                          DropdownMenuItem(value: 60, child: Text('1 min')),
-                          DropdownMenuItem(value: 300, child: Text('5 min')),
-                          DropdownMenuItem(value: -1, child: Text('Manuel')),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) {
-                            _updatePref(profile.id, autoLockSeconds: v);
-                          }
-                        },
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.schedule_outlined),
-                      title: const Text('Délai avant « Oublié »'),
-                      trailing: DropdownButton<int>(
-                        value: profile.missedDelayMinutes,
-                        underline: const SizedBox.shrink(),
-                        items: const [
-                          DropdownMenuItem(value: 60, child: Text('1 h')),
-                          DropdownMenuItem(value: 120, child: Text('2 h')),
-                          DropdownMenuItem(value: 180, child: Text('3 h')),
-                          DropdownMenuItem(value: 240, child: Text('4 h')),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) {
-                            _updatePref(profile.id, missedDelayMinutes: v);
-                          }
-                        },
-                      ),
-                    ),
-                    if (lockState.biometricAvailable) ...[
-                      const Divider(height: 1),
-                      SwitchListTile(
-                        secondary: const Icon(Icons.fingerprint),
-                        title: const Text('Déverrouillage biométrique'),
-                        subtitle: const Text('Le code PIN reste en secours'),
-                        value: lockState.biometricEnabled,
-                        onChanged: (v) => ref
-                            .read(lockControllerProvider.notifier)
-                            .setBiometricEnabled(v),
-                      ),
-                    ],
-                  ],
+                ListTile(
+                  leading: const IconBadge(
+                    Icons.account_circle_outlined,
+                    Hue.lilac,
+                  ),
+                  title: const Text('Compte (facultatif)'),
+                  subtitle: const Text('Sert seulement à analyser une photo'),
+                  trailing: chevron,
+                  onTap: () => context.push('/account'),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Mes données (export et portabilité)',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.picture_as_pdf_outlined),
-                      title: const Text('Exporter en PDF'),
-                      subtitle: const Text(
-                        'Résumé lisible à montrer au médecin ou au CSPS',
-                      ),
-                      trailing: _exporting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.share_outlined),
-                      onTap: _exporting ? null : _exportPdf,
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.data_object),
-                      title: const Text('Exporter en JSON'),
-                      subtitle: const Text(
-                        'Archive structurée (sans clés ni code PIN)',
-                      ),
-                      trailing: const Icon(Icons.share_outlined),
-                      onTap: _exporting ? null : _exportJson,
-                    ),
-                  ],
+                ListTile(
+                  leading: const IconBadge(
+                    Icons.privacy_tip_outlined,
+                    Hue.mint,
+                  ),
+                  title: const Text('Consentements'),
+                  subtitle: const Text(
+                    'Autoriser ou refuser l\'envoi des photos',
+                  ),
+                  trailing: chevron,
+                  onTap: () => context.push('/consents'),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Compte, consentements et informations',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.account_circle_outlined),
-                      title: const Text('Compte (scan IA)'),
-                      subtitle: const Text(
-                        'Optionnel — connexion / suppression serveur',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/account'),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.privacy_tip_outlined),
-                      title: const Text('Consentements'),
-                      subtitle: const Text(
-                        'Gérer ou révoquer l\'envoi d\'ordonnances',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/consents'),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.menu_book_outlined),
-                      title: const Text('Ressources médicales OMS'),
-                      subtitle: const Text(
-                        'Liens officiels et orientation CSPS / médecin',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/medical-references'),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.gavel_outlined),
-                      title: const Text('Mentions légales et confidentialité'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/legal'),
-                    ),
-                  ],
+              ],
+            ),
+            const SectionTitle('Aide et informations'),
+            TileGroup(
+              children: [
+                ListTile(
+                  leading: const IconBadge(
+                    Icons.battery_saver_outlined,
+                    Hue.sun,
+                  ),
+                  title: const Text('Mes rappels n\'arrivent pas'),
+                  trailing: chevron,
+                  onTap: () => context.push('/battery-guide'),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading: Icon(
+                ListTile(
+                  leading: const IconBadge(Icons.menu_book_outlined, Hue.sky),
+                  title: const Text('Ressources médicales OMS'),
+                  trailing: chevron,
+                  onTap: () => context.push('/medical-references'),
+                ),
+                ListTile(
+                  leading: const IconBadge(Icons.gavel_outlined, Hue.lilac),
+                  title: const Text('Mentions légales et confidentialité'),
+                  trailing: chevron,
+                  onTap: () => context.push('/legal'),
+                ),
+              ],
+            ),
+            const SectionTitle('Mes données'),
+            TileGroup(
+              children: [
+                ListTile(
+                  leading: const IconBadge(Icons.data_object, Hue.mint),
+                  title: const Text('Copie complète (JSON)'),
+                  subtitle: const Text('Sans vos clés ni votre code PIN'),
+                  trailing: const Icon(Icons.share_outlined),
+                  onTap: _exporting ? null : _exportJson,
+                ),
+                ListTile(
+                  leading: const IconBadge(
                     Icons.delete_forever_outlined,
-                    color: scheme.error,
+                    Hue.coral,
                   ),
                   title: Text(
-                    'Supprimer toutes mes données (appareil + serveur)',
-                    style: TextStyle(
-                      color: scheme.error,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    'Supprimer toutes mes données',
+                    style: TextStyle(color: scheme.error),
                   ),
-                  subtitle: const Text(
-                    'Efface la base chiffrée, les photos, les rappels, le PIN et le compte serveur',
+                  subtitle: Text(
+                    'Sur ce téléphone et sur le serveur',
+                    style: TextStyle(color: scheme.error),
                   ),
                   onTap: _confirmTotalDeletion,
                 ),
-              ),
-            ],
-          );
+              ],
+            ),
+          ];
         },
       ),
     );

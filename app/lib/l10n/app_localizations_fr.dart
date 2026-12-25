@@ -28,7 +28,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get navMap => 'Carte';
 
   @override
-  String get navMore => 'Plus';
+  String get navMore => 'Mon espace';
 
   @override
   String get commonContinue => 'Continuer';
@@ -82,7 +82,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get medicalDisclaimerShort =>
-      'Information pédagogique uniquement : ne remplace pas un avis médical. Consultez un médecin, un pharmacien ou un CSPS.';
+      'Information générale : ne remplace pas un avis médical. Consultez un médecin, un pharmacien ou un CSPS.';
 
   @override
   String get medicalDisclaimerFull =>
@@ -93,15 +93,37 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onboardingWelcomeBody =>
-      'Suivez vos médicaments hors ligne, tenez votre carnet de tension et glycémie, scannez vos ordonnances avec prudence et trouvez un centre de santé à proximité.';
+      'Un endroit calme et sûr pour prendre soin de vous et de ceux que vous aimez.';
 
   @override
-  String get onboardingOfflineHighlight =>
-      'Fonctionne sans internet ni compte pour vos rappels et votre carnet.';
+  String get introNext => 'Suivant';
 
   @override
-  String get onboardingPrivacyHighlight =>
-      'Vos données restent chiffrées sur votre téléphone.';
+  String get introStart => 'Commencer';
+
+  @override
+  String get introSkip => 'Passer';
+
+  @override
+  String get introRemindersTitle => 'Vos prises, à l\'heure';
+
+  @override
+  String get introRemindersBody =>
+      'Un rappel discret, même sans internet. Aucun nom de médicament ne s\'affiche sur l\'écran verrouillé.';
+
+  @override
+  String get introLogTitle => 'Un carnet pour le médecin';
+
+  @override
+  String get introLogBody =>
+      'Notez tension, glycémie et symptômes. Montrez-les en un geste à la consultation.';
+
+  @override
+  String get introPrivacyTitle => 'Vos données, à l\'abri';
+
+  @override
+  String get introPrivacyBody =>
+      'Vos données restent chiffrées sur votre téléphone, protégées par votre code. Aucun compte n\'est obligatoire.';
 
   @override
   String get onboardingLegalTitle => 'Sécurité médicale et confidentialité';
@@ -212,7 +234,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Notifications non autorisées. Vous pourrez les activer plus tard dans les paramètres.';
 
   @override
-  String get lockTitle => 'Déverrouiller SANTÉ+ FASO';
+  String get lockTitle => 'Bon retour chez vous';
 
   @override
   String get lockSubtitle =>

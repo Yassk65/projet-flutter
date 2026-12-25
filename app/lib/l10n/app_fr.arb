@@ -6,7 +6,7 @@
   "navMedications": "Médicaments",
   "navHealthLog": "Carnet",
   "navMap": "Carte",
-  "navMore": "Plus",
+  "navMore": "Mon espace",
 
   "commonContinue": "Continuer",
   "commonBack": "Retour",
@@ -25,13 +25,20 @@
   "commonOpenSettings": "Ouvrir les paramètres",
   "commonErrorGeneric": "Une erreur est survenue. Veuillez réessayer.",
 
-  "medicalDisclaimerShort": "Information pédagogique uniquement : ne remplace pas un avis médical. Consultez un médecin, un pharmacien ou un CSPS.",
+  "medicalDisclaimerShort": "Information générale : ne remplace pas un avis médical. Consultez un médecin, un pharmacien ou un CSPS.",
   "medicalDisclaimerFull": "SANTÉ+ FASO explique et rappelle vos traitements. L'application ne pose aucun diagnostic, ne prescrit rien et ne modifie jamais une posologie. En cas de doute, d'effet indésirable ou d'urgence, consultez immédiatement un médecin, un pharmacien ou le centre de santé (CSPS) le plus proche.",
 
   "onboardingWelcomeTitle": "Bienvenue sur SANTÉ+ FASO",
-  "onboardingWelcomeBody": "Suivez vos médicaments hors ligne, tenez votre carnet de tension et glycémie, scannez vos ordonnances avec prudence et trouvez un centre de santé à proximité.",
-  "onboardingOfflineHighlight": "Fonctionne sans internet ni compte pour vos rappels et votre carnet.",
-  "onboardingPrivacyHighlight": "Vos données restent chiffrées sur votre téléphone.",
+  "onboardingWelcomeBody": "Un endroit calme et sûr pour prendre soin de vous et de ceux que vous aimez.",
+  "introNext": "Suivant",
+  "introStart": "Commencer",
+  "introSkip": "Passer",
+  "introRemindersTitle": "Vos prises, à l'heure",
+  "introRemindersBody": "Un rappel discret, même sans internet. Aucun nom de médicament ne s'affiche sur l'écran verrouillé.",
+  "introLogTitle": "Un carnet pour le médecin",
+  "introLogBody": "Notez tension, glycémie et symptômes. Montrez-les en un geste à la consultation.",
+  "introPrivacyTitle": "Vos données, à l'abri",
+  "introPrivacyBody": "Vos données restent chiffrées sur votre téléphone, protégées par votre code. Aucun compte n'est obligatoire.",
   "onboardingLegalTitle": "Sécurité médicale et confidentialité",
   "onboardingLegalAcceptLabel": "J'ai lu et compris que SANTÉ+ FASO ne remplace pas un médecin et ne modifie jamais ma posologie.",
 
@@ -69,7 +76,7 @@
   "onboardingNotificationsGranted": "Notifications autorisées.",
   "onboardingNotificationsDenied": "Notifications non autorisées. Vous pourrez les activer plus tard dans les paramètres.",
 
-  "lockTitle": "Déverrouiller SANTÉ+ FASO",
+  "lockTitle": "Bon retour chez vous",
   "lockSubtitle": "Entrez votre code PIN ou utilisez votre biométrie.",
   "lockUseBiometrics": "Utiliser la biométrie",
   "lockWrongPin": "Code PIN incorrect.",

@@ -22,7 +22,7 @@ enum MedicationForm {
 enum ScheduleRecurrenceType {
   daily('daily', 'Tous les jours'),
   specificWeekdays('specific_weekdays', 'Certains jours'),
-  intervalDays('interval_days', 'Tous les N jours');
+  intervalDays('interval_days', 'Tous les 2, 3… jours');
 
   const ScheduleRecurrenceType(this.code, this.labelFr);
 

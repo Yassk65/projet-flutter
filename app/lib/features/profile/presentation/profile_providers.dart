@@ -24,6 +24,26 @@ final themeModeProvider = Provider<ThemeMode>((ref) {
   return parseThemeMode(profile?.themeMode ?? 'system');
 });
 
+/// Mode plein soleil : thème à contraste maximal et luminosité au maximum.
+final sunModeProvider = Provider<bool>(
+  (ref) => ref.watch(primaryProfileProvider).value?.themeMode == sunThemeMode,
+);
+
+/// Thème à retrouver en quittant le mode plein soleil.
+String _themeBeforeSun = 'system';
+
+Future<void> toggleSunMode(WidgetRef ref) async {
+  final profile = ref.read(primaryProfileProvider).value;
+  if (profile == null) return;
+  final active = profile.themeMode == sunThemeMode;
+  if (!active) _themeBeforeSun = profile.themeMode;
+  final repo = await ref.read(profileRepositoryProvider.future);
+  await repo.updatePreferences(
+    profileId: profile.id,
+    themeMode: active ? _themeBeforeSun : sunThemeMode,
+  );
+}
+
 final medicalReferencesProvider = FutureProvider<List<MedicalReferenceEntity>>((
   ref,
 ) async {

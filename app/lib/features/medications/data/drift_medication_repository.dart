@@ -8,11 +8,8 @@ import 'package:sante_faso/features/medications/domain/reminder_calculator.dart'
 import 'package:uuid/uuid.dart';
 
 class DriftMedicationRepository implements MedicationRepository {
-  DriftMedicationRepository(
-    this._db,
-    this._notifications, {
-    Uuid? uuid,
-  }) : _uuid = uuid ?? const Uuid();
+  DriftMedicationRepository(this._db, this._notifications, {Uuid? uuid})
+    : _uuid = uuid ?? const Uuid();
 
   final AppDatabase _db;
   final NotificationService _notifications;
@@ -20,21 +17,25 @@ class DriftMedicationRepository implements MedicationRepository {
 
   @override
   Stream<List<MedicationEntity>> watchMedications(String profileId) {
-    final medsStream = (_db.select(_db.medications)
-          ..where((t) => t.profileId.equals(profileId) & t.deletedAt.isNull())
-          ..orderBy([
-            (t) => OrderingTerm.desc(t.isActive),
-            (t) => OrderingTerm.asc(t.name),
-          ]))
-        .watch();
+    final medsStream =
+        (_db.select(_db.medications)
+              ..where(
+                (t) => t.profileId.equals(profileId) & t.deletedAt.isNull(),
+              )
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.isActive),
+                (t) => OrderingTerm.asc(t.name),
+              ]))
+            .watch();
 
     return medsStream.asyncMap((rows) async {
       if (rows.isEmpty) return const <MedicationEntity>[];
       final medIds = rows.map((r) => r.id).toList();
-      final schedRows = await (_db.select(_db.medicationSchedules)
-            ..where((s) => s.medicationId.isIn(medIds))
-            ..orderBy([(s) => OrderingTerm.asc(s.timeOfDayMinutes)]))
-          .get();
+      final schedRows =
+          await (_db.select(_db.medicationSchedules)
+                ..where((s) => s.medicationId.isIn(medIds))
+                ..orderBy([(s) => OrderingTerm.asc(s.timeOfDayMinutes)]))
+              .get();
 
       final byMed = <String, List<MedicationScheduleEntity>>{};
       for (final s in schedRows) {
@@ -48,19 +49,23 @@ class DriftMedicationRepository implements MedicationRepository {
 
   @override
   Future<List<MedicationEntity>> listMedications(String profileId) async {
-    final rows = await (_db.select(_db.medications)
-          ..where((t) => t.profileId.equals(profileId) & t.deletedAt.isNull())
-          ..orderBy([
-            (t) => OrderingTerm.desc(t.isActive),
-            (t) => OrderingTerm.asc(t.name),
-          ]))
-        .get();
+    final rows =
+        await (_db.select(_db.medications)
+              ..where(
+                (t) => t.profileId.equals(profileId) & t.deletedAt.isNull(),
+              )
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.isActive),
+                (t) => OrderingTerm.asc(t.name),
+              ]))
+            .get();
     if (rows.isEmpty) return const [];
     final medIds = rows.map((r) => r.id).toList();
-    final schedRows = await (_db.select(_db.medicationSchedules)
-          ..where((s) => s.medicationId.isIn(medIds))
-          ..orderBy([(s) => OrderingTerm.asc(s.timeOfDayMinutes)]))
-        .get();
+    final schedRows =
+        await (_db.select(_db.medicationSchedules)
+              ..where((s) => s.medicationId.isIn(medIds))
+              ..orderBy([(s) => OrderingTerm.asc(s.timeOfDayMinutes)]))
+            .get();
 
     final byMed = <String, List<MedicationScheduleEntity>>{};
     for (final s in schedRows) {
@@ -71,14 +76,16 @@ class DriftMedicationRepository implements MedicationRepository {
 
   @override
   Future<MedicationEntity?> getMedicationById(String medicationId) async {
-    final row = await (_db.select(_db.medications)
-          ..where((t) => t.id.equals(medicationId) & t.deletedAt.isNull()))
-        .getSingleOrNull();
+    final row =
+        await (_db.select(_db.medications)
+              ..where((t) => t.id.equals(medicationId) & t.deletedAt.isNull()))
+            .getSingleOrNull();
     if (row == null) return null;
-    final schedRows = await (_db.select(_db.medicationSchedules)
-          ..where((s) => s.medicationId.equals(row.id))
-          ..orderBy([(s) => OrderingTerm.asc(s.timeOfDayMinutes)]))
-        .get();
+    final schedRows =
+        await (_db.select(_db.medicationSchedules)
+              ..where((s) => s.medicationId.equals(row.id))
+              ..orderBy([(s) => OrderingTerm.asc(s.timeOfDayMinutes)]))
+            .get();
     return _mapMedication(row, schedRows.map(_mapSchedule).toList());
   }
 
@@ -109,8 +116,9 @@ class DriftMedicationRepository implements MedicationRepository {
       throw const ValidationFailure('Ajoutez au moins un horaire de prise.');
     }
     final normalizedStart = ReminderCalculator.dateOnly(startDate);
-    final normalizedEnd =
-        endDate == null ? null : ReminderCalculator.dateOnly(endDate);
+    final normalizedEnd = endDate == null
+        ? null
+        : ReminderCalculator.dateOnly(endDate);
     if (normalizedEnd != null && normalizedEnd.isBefore(normalizedStart)) {
       throw const ValidationFailure(
         'La date de fin ne peut pas précéder la date de début.',
@@ -144,24 +152,26 @@ class DriftMedicationRepository implements MedicationRepository {
       )..where((t) => t.id.equals(medId))).getSingleOrNull();
 
       if (existing == null) {
-        await _db.into(_db.medications).insert(
-          MedicationsCompanion.insert(
-            id: medId,
-            profileId: profileId,
-            sourcePrescriptionId: Value(sourcePrescriptionId),
-            name: cleanedName,
-            dciOrGeneric: Value(_cleanOpt(dciOrGeneric)),
-            dosageText: cleanedDosage,
-            form: Value(form.code),
-            instructions: Value(_cleanOpt(instructions)),
-            startDate: normalizedStart,
-            endDate: Value(normalizedEnd),
-            isActive: Value(isActive),
-            privateNotification: const Value(true),
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
+        await _db
+            .into(_db.medications)
+            .insert(
+              MedicationsCompanion.insert(
+                id: medId,
+                profileId: profileId,
+                sourcePrescriptionId: Value(sourcePrescriptionId),
+                name: cleanedName,
+                dciOrGeneric: Value(_cleanOpt(dciOrGeneric)),
+                dosageText: cleanedDosage,
+                form: Value(form.code),
+                instructions: Value(_cleanOpt(instructions)),
+                startDate: normalizedStart,
+                endDate: Value(normalizedEnd),
+                isActive: Value(isActive),
+                privateNotification: const Value(true),
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
       } else {
         await (_db.update(
           _db.medications,
@@ -180,10 +190,7 @@ class DriftMedicationRepository implements MedicationRepository {
         );
 
         // Conserve les schedules inchangés s'ils portent un ID existant, supprime les anciens retirés
-        final keepIds = schedules
-            .map((s) => s.id)
-            .whereType<String>()
-            .toSet();
+        final keepIds = schedules.map((s) => s.id).whereType<String>().toSet();
         final existingScheds = await (_db.select(
           _db.medicationSchedules,
         )..where((s) => s.medicationId.equals(medId))).get();
@@ -203,24 +210,26 @@ class DriftMedicationRepository implements MedicationRepository {
         )..where((t) => t.id.equals(schedId))).getSingleOrNull();
 
         if (existingSched == null) {
-          await _db.into(_db.medicationSchedules).insert(
-            MedicationSchedulesCompanion.insert(
-              id: schedId,
-              medicationId: medId,
-              timeOfDayMinutes: s.timeOfDayMinutes,
-              recurrenceType: Value(s.recurrenceType.code),
-              weekdaysMask: Value(s.weekdaysMask),
-              intervalDays: Value(s.intervalDays),
-              doseQuantityText: Value(
-                s.doseQuantityText.trim().isEmpty
-                    ? '1'
-                    : s.doseQuantityText.trim(),
-              ),
-              isEnabled: Value(s.isEnabled),
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
+          await _db
+              .into(_db.medicationSchedules)
+              .insert(
+                MedicationSchedulesCompanion.insert(
+                  id: schedId,
+                  medicationId: medId,
+                  timeOfDayMinutes: s.timeOfDayMinutes,
+                  recurrenceType: Value(s.recurrenceType.code),
+                  weekdaysMask: Value(s.weekdaysMask),
+                  intervalDays: Value(s.intervalDays),
+                  doseQuantityText: Value(
+                    s.doseQuantityText.trim().isEmpty
+                        ? '1'
+                        : s.doseQuantityText.trim(),
+                  ),
+                  isEnabled: Value(s.isEnabled),
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              );
         } else {
           await (_db.update(
             _db.medicationSchedules,
@@ -299,15 +308,20 @@ class DriftMedicationRepository implements MedicationRepository {
       rangeEnd: endOfToday,
     );
 
+    final savedAt = {
+      for (final s in await _db.select(_db.medicationSchedules).get())
+        s.id: s.updatedAt,
+    };
+
     await _db.transaction(() async {
       for (final occ in recentOccurrences) {
-        final existing = await (_db.select(_db.intakeLogs)
-              ..where(
-                (t) =>
-                    t.scheduleId.equals(occ.schedule.id) &
-                    t.scheduledAt.equals(occ.scheduledAt),
-              ))
-            .getSingleOrNull();
+        final existing =
+            await (_db.select(_db.intakeLogs)..where(
+                  (t) =>
+                      t.scheduleId.equals(occ.schedule.id) &
+                      t.scheduledAt.equals(occ.scheduledAt),
+                ))
+                .getSingleOrNull();
 
         if (existing == null) {
           final initialStatus = ReminderCalculator.resolveEffectiveStatus(
@@ -316,34 +330,44 @@ class DriftMedicationRepository implements MedicationRepository {
             now: current,
             missedDelayMinutes: missedDelayMinutes,
           );
-          await _db.into(_db.intakeLogs).insert(
-            IntakeLogsCompanion.insert(
-              id: _uuid.v4(),
-              scheduleId: occ.schedule.id,
-              medicationId: occ.medication.id,
-              profileId: profileId,
-              scheduledAt: occ.scheduledAt,
-              timezoneId: Value(tzId),
-              status: initialStatus.code,
-              createdAt: current,
-              updatedAt: current,
-            ),
-            mode: InsertMode.insertOrIgnore,
+          // Un horaire saisi à 11 h pour 8 h n'est pas un oubli : l'app ne
+          // pouvait pas encore le rappeler.
+          final reminderExisted = !occ.scheduledAt.isBefore(
+            savedAt[occ.schedule.id] ?? current,
           );
+          if (initialStatus == IntakeStatus.missed && !reminderExisted) {
+            continue;
+          }
+          await _db
+              .into(_db.intakeLogs)
+              .insert(
+                IntakeLogsCompanion.insert(
+                  id: _uuid.v4(),
+                  scheduleId: occ.schedule.id,
+                  medicationId: occ.medication.id,
+                  profileId: profileId,
+                  scheduledAt: occ.scheduledAt,
+                  timezoneId: Value(tzId),
+                  status: initialStatus.code,
+                  createdAt: current,
+                  updatedAt: current,
+                ),
+                mode: InsertMode.insertOrIgnore,
+              );
         }
       }
 
       // 2. Passe à `missed` toute prise pending/snoozed dont le délai est dépassé
-      final openLogs = await (_db.select(_db.intakeLogs)
-            ..where(
-              (t) =>
-                  t.profileId.equals(profileId) &
-                  t.status.isIn([
-                    IntakeStatus.pending.code,
-                    IntakeStatus.snoozed.code,
-                  ]),
-            ))
-          .get();
+      final openLogs =
+          await (_db.select(_db.intakeLogs)..where(
+                (t) =>
+                    t.profileId.equals(profileId) &
+                    t.status.isIn([
+                      IntakeStatus.pending.code,
+                      IntakeStatus.snoozed.code,
+                    ]),
+              ))
+              .get();
 
       for (final log in openLogs) {
         final resolved = ReminderCalculator.resolveEffectiveStatus(
@@ -390,22 +414,23 @@ class DriftMedicationRepository implements MedicationRepository {
     final start = DateTime(day.year, day.month, day.day);
     final end = DateTime(day.year, day.month, day.day, 23, 59, 59, 999);
 
-    final query = _db.select(_db.intakeLogs).join([
-      innerJoin(
-        _db.medications,
-        _db.medications.id.equalsExp(_db.intakeLogs.medicationId),
-      ),
-      innerJoin(
-        _db.medicationSchedules,
-        _db.medicationSchedules.id.equalsExp(_db.intakeLogs.scheduleId),
-      ),
-    ])
-      ..where(
-        _db.intakeLogs.profileId.equals(profileId) &
-            _db.intakeLogs.scheduledAt.isBiggerOrEqualValue(start) &
-            _db.intakeLogs.scheduledAt.isSmallerOrEqualValue(end),
-      )
-      ..orderBy([OrderingTerm.asc(_db.intakeLogs.scheduledAt)]);
+    final query =
+        _db.select(_db.intakeLogs).join([
+            innerJoin(
+              _db.medications,
+              _db.medications.id.equalsExp(_db.intakeLogs.medicationId),
+            ),
+            innerJoin(
+              _db.medicationSchedules,
+              _db.medicationSchedules.id.equalsExp(_db.intakeLogs.scheduleId),
+            ),
+          ])
+          ..where(
+            _db.intakeLogs.profileId.equals(profileId) &
+                _db.intakeLogs.scheduledAt.isBiggerOrEqualValue(start) &
+                _db.intakeLogs.scheduledAt.isSmallerOrEqualValue(end),
+          )
+          ..orderBy([OrderingTerm.asc(_db.intakeLogs.scheduledAt)]);
 
     return query.watch().map((rows) => rows.map(_mapJoinedIntake).toList());
   }
@@ -493,24 +518,38 @@ class DriftMedicationRepository implements MedicationRepository {
     );
   }
 
+  @override
+  Future<void> resetIntake(String intakeId, {DateTime? now}) async {
+    await (_db.update(
+      _db.intakeLogs,
+    )..where((t) => t.id.equals(intakeId))).write(
+      IntakeLogsCompanion(
+        status: Value(IntakeStatus.pending.code),
+        actionAt: const Value(null),
+        snoozedUntil: const Value(null),
+        updatedAt: Value(now ?? DateTime.now()),
+      ),
+    );
+  }
+
   Future<List<IntakeLogEntity>> _loadIntakeEntities({
     required String profileId,
     required DateTime from,
   }) async {
-    final query = _db.select(_db.intakeLogs).join([
-      innerJoin(
-        _db.medications,
-        _db.medications.id.equalsExp(_db.intakeLogs.medicationId),
-      ),
-      innerJoin(
-        _db.medicationSchedules,
-        _db.medicationSchedules.id.equalsExp(_db.intakeLogs.scheduleId),
-      ),
-    ])
-      ..where(
-        _db.intakeLogs.profileId.equals(profileId) &
-            _db.intakeLogs.scheduledAt.isBiggerOrEqualValue(from),
-      );
+    final query =
+        _db.select(_db.intakeLogs).join([
+          innerJoin(
+            _db.medications,
+            _db.medications.id.equalsExp(_db.intakeLogs.medicationId),
+          ),
+          innerJoin(
+            _db.medicationSchedules,
+            _db.medicationSchedules.id.equalsExp(_db.intakeLogs.scheduleId),
+          ),
+        ])..where(
+          _db.intakeLogs.profileId.equals(profileId) &
+              _db.intakeLogs.scheduledAt.isBiggerOrEqualValue(from),
+        );
     final rows = await query.get();
     return rows.map(_mapJoinedIntake).toList();
   }

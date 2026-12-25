@@ -25,7 +25,7 @@ router = APIRouter(prefix="/prescriptions", tags=["prescriptions"])
 
 _ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 _SERVER_DISCLAIMER = (
-    "Explication pédagogique non vérifiée générée par IA : ne remplace pas un avis médical. "
+    "Explication non vérifiée générée par IA : ne remplace pas un avis médical. "
     "Comparez chaque champ à votre ordonnance originale et demandez conseil à votre médecin, "
     "pharmacien ou CSPS."
 )

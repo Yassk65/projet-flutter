@@ -2,14 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
+import 'package:sante_faso/core/widgets/scene.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
 import 'package:sante_faso/core/widgets/state_views.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
+import 'package:sante_faso/features/lock/presentation/intro_carousel.dart';
 import 'package:sante_faso/features/lock/presentation/lock_controller.dart';
 import 'package:sante_faso/features/profile/domain/patient_profile.dart';
 import 'package:sante_faso/features/profile/presentation/profile_providers.dart';
 import 'package:sante_faso/l10n/app_localizations.dart';
 
 /// Parcours guidé de premier lancement :
-/// 0. Présentation courte
+/// 0. Pages illustrées de bienvenue ([IntroCarousel])
 /// 1. Mention légale & sécurité médicale
 /// 2. Création du code PIN (avec avertissement sans porte dérobée)
 /// 3. Biométrie facultative
@@ -43,7 +47,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool _saving = false;
   String? _stepError;
 
-  static const int _totalSteps = 6;
+  /// Étapes à remplir : les pages de bienvenue ne comptent pas.
+  static const int _totalSteps = 5;
 
   @override
   void dispose() {
@@ -61,8 +66,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _stepError = null);
 
     switch (_step) {
-      case 0:
-        setState(() => _step = 1);
       case 1:
         if (!_legalAccepted) {
           setState(
@@ -123,9 +126,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (!mounted) return;
     setState(() {
       _biometricEnabled = ok;
-      _stepError = ok
-          ? null
-          : 'Biométrie non confirmée. Vous pourrez toujours utiliser votre PIN.';
+      _stepError = ok ? null : 'Biométrie non confirmée. Vous pourrez toujours utiliser votre PIN.';
     });
   }
 
@@ -176,165 +177,168 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_step == 0) {
+      return IntroCarousel(onDone: () => setState(() => _step = 1));
+    }
     final l10n = AppLocalizations.of(context);
     final lockState = ref.watch(lockControllerProvider);
-    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final ink = SkyTones.of(context).ink;
+    final (title, body) = _stepHeading(l10n, lockState.biometricAvailable);
+    final scene = switch (_step) {
+      1 => Scenes.soignante,
+      2 || 3 => Scenes.securite,
+      4 => Scenes.mamie,
+      _ => Scenes.rappel,
+    };
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.appTitle),
-        automaticallyImplyLeading: false,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(6),
-          child: LinearProgressIndicator(
-            value: (_step + 1) / _totalSteps,
-            minHeight: 6,
+    final isLast = _step == _totalSteps;
+    final next = PrimaryButton(
+      label: isLast ? 'Terminer et ouvrir' : l10n.commonContinue,
+      busyLabel: 'Enregistrement…',
+      icon: isLast ? Icons.check : Icons.arrow_forward,
+      compact: true,
+      busy: _saving,
+      onPressed: _handleNext,
+    );
+
+    final progress = Semantics(
+      container: true,
+      label: 'Étape $_step sur $_totalSteps',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Étape $_step sur $_totalSteps',
+            style: text.titleSmall?.copyWith(color: ink),
           ),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          const SizedBox(height: 8),
+          Row(
             children: [
-              Text(
-                'Étape ${_step + 1} sur $_totalSteps',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _buildStepContent(context, l10n, lockState.biometricAvailable),
-              if (_stepError != null) ...[
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: scheme.errorContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.error_outline, color: scheme.onErrorContainer),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _stepError!,
-                          style: TextStyle(
-                            color: scheme.onErrorContainer,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+              for (var i = 0; i < _totalSteps; i++) ...[
+                if (i > 0) const SizedBox(width: 5),
+                Expanded(
+                  child: Container(
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: i < _step ? ink : null,
+                      border: Border.all(color: ink, width: 2),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
                   ),
                 ),
               ],
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  if (_step > 0) ...[
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _saving
-                            ? null
-                            : () => setState(() {
-                                _stepError = null;
-                                _step--;
-                              }),
-                        icon: const Icon(Icons.arrow_back),
-                        label: Text(l10n.commonBack),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      onPressed: _saving ? null : _handleNext,
-                      icon: _saving
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Icon(
-                              _step == _totalSteps - 1
-                                  ? Icons.check_circle_outline
-                                  : Icons.arrow_forward,
-                            ),
-                      label: Text(
-                        _step == _totalSteps - 1
-                            ? 'Terminer et ouvrir'
-                            : l10n.commonContinue,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
-        ),
+        ],
       ),
     );
+
+    return SkyPage(
+      // Une clé par étape : chaque étape commence en haut de page.
+      key: ValueKey(_step),
+      bottomBar: BottomActionBar(
+        child: ButtonPair(
+          secondFlex: 2,
+          first: OutlinedButton(
+            style: pageButtonStyle(context),
+            onPressed: _saving
+                ? null
+                : () => setState(() {
+                    _stepError = null;
+                    _step--;
+                  }),
+            child: Text(l10n.commonBack),
+          ),
+          second: next,
+        ),
+      ),
+      header: SkyHeader(
+        flush: canShowScene(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            progress,
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: canShowScene(context) ? 26 : 0,
+                    ),
+                    child: HeadlineText(title, color: ink),
+                  ),
+                ),
+                if (canShowScene(context)) ...[
+                  const SizedBox(width: 8),
+                  Entrance(offset: 24, child: Scene(scene, width: 150)),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+      children: [
+        if (body != null) ...[
+          PageText(child: Text(body, style: text.bodyLarge)),
+          const SizedBox(height: 16),
+        ],
+        if (_stepError != null) ...[
+          Notice.error(_stepError!),
+          const SizedBox(height: 12),
+        ],
+        _buildStepContent(context, l10n, lockState.biometricAvailable),
+      ],
+    );
   }
+
+  /// Titre et phrase de l'étape, posés sur le ciel.
+  (String, String?) _stepHeading(AppLocalizations l10n, bool bioAvailable) =>
+      switch (_step) {
+        1 => (l10n.onboardingLegalTitle, null),
+        2 => (l10n.onboardingPinTitle, l10n.onboardingPinSubtitle),
+        3 => (
+          l10n.onboardingBiometricTitle,
+          bioAvailable
+              ? l10n.onboardingBiometricSubtitle
+              : l10n.onboardingBiometricUnavailable,
+        ),
+        4 => (l10n.onboardingProfileTitle, l10n.onboardingProfileSubtitle),
+        _ => (
+          l10n.onboardingNotificationsTitle,
+          l10n.onboardingNotificationsBody,
+        ),
+      };
 
   Widget _buildStepContent(
     BuildContext context,
     AppLocalizations l10n,
     bool bioAvailable,
   ) {
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
     switch (_step) {
-      case 0:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.favorite_outline, size: 56, color: scheme.primary),
-            const SizedBox(height: 16),
-            Text(l10n.onboardingWelcomeTitle, style: text.headlineSmall),
-            const SizedBox(height: 12),
-            Text(l10n.onboardingWelcomeBody, style: text.bodyLarge),
-            const SizedBox(height: 18),
-            _InfoBullet(
-              icon: Icons.wifi_off,
-              text: l10n.onboardingOfflineHighlight,
-            ),
-            const SizedBox(height: 10),
-            _InfoBullet(
-              icon: Icons.enhanced_encryption_outlined,
-              text: l10n.onboardingPrivacyHighlight,
-            ),
-            const SizedBox(height: 10),
-            const _InfoBullet(
-              icon: Icons.notifications_active_outlined,
-              text:
-                  'Notifications discrètes : aucun nom de médicament sur votre écran verrouillé.',
-            ),
-          ],
-        );
-
       case 1:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.onboardingLegalTitle, style: text.headlineSmall),
-            const SizedBox(height: 14),
             MedicalDisclaimerBanner(message: l10n.medicalDisclaimerFull),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Vos données vous appartiennent', style: text.titleMedium),
-                    const SizedBox(height: 8),
                     Text(
+                      'Vos données vous appartiennent',
+                      style: text.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    BulletText(
                       '• Base locale chiffrée sur ce téléphone.\n'
                       '• Aucun compte obligatoire pour les rappels et le carnet.\n'
                       '• Export (PDF / JSON) et suppression complète disponibles à tout moment.',
@@ -344,18 +348,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            CheckboxListTile(
-              value: _legalAccepted,
-              onChanged: (v) => setState(() => _legalAccepted = v ?? false),
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(
-                l10n.onboardingLegalAcceptLabel,
-                style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: scheme.outlineVariant),
+            const SizedBox(height: 12),
+            Card(
+              child: CheckboxListTile(
+                value: _legalAccepted,
+                onChanged: (v) => setState(() => _legalAccepted = v ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(l10n.onboardingLegalAcceptLabel),
               ),
             ),
           ],
@@ -365,33 +364,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.onboardingPinTitle, style: text.headlineSmall),
-            const SizedBox(height: 8),
-            Text(l10n.onboardingPinSubtitle, style: text.bodyLarge),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: scheme.errorContainer,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: scheme.error),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.warning_amber, color: scheme.onErrorContainer),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n.onboardingPinWarning,
-                      style: text.bodyMedium?.copyWith(
-                        color: scheme.onErrorContainer,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            Notice(
+              tone: Tone.attention,
+              icon: Icons.warning_amber,
+              message: l10n.onboardingPinWarning,
             ),
             const SizedBox(height: 18),
             TextField(
@@ -407,7 +383,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   tooltip: _obscurePin ? 'Afficher' : 'Masquer',
                   onPressed: () => setState(() => _obscurePin = !_obscurePin),
                   icon: Icon(
-                    _obscurePin ? Icons.visibility : Icons.visibility_off,
+                    _obscurePin
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
                   ),
                 ),
               ),
@@ -428,43 +406,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         );
 
       case 3:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.fingerprint, size: 56, color: scheme.primary),
-            const SizedBox(height: 12),
-            Text(l10n.onboardingBiometricTitle, style: text.headlineSmall),
-            const SizedBox(height: 10),
-            Text(
-              bioAvailable
-                  ? l10n.onboardingBiometricSubtitle
-                  : l10n.onboardingBiometricUnavailable,
-              style: text.bodyLarge,
-            ),
-            const SizedBox(height: 20),
-            if (bioAvailable)
-              FilledButton.tonalIcon(
-                onPressed: _enableBiometrics,
-                icon: Icon(
-                  _biometricEnabled ? Icons.verified_user : Icons.fingerprint,
-                ),
-                label: Text(
-                  _biometricEnabled
-                      ? 'Biométrie activée'
-                      : l10n.onboardingBiometricEnable,
-                ),
-              ),
-          ],
+        if (!bioAvailable) return const SizedBox.shrink();
+        return SecondaryButton(
+          onPage: true,
+          onPressed: _enableBiometrics,
+          icon: _biometricEnabled
+              ? Icons.verified_user_outlined
+              : Icons.fingerprint,
+          label: _biometricEnabled
+              ? 'Biométrie activée'
+              : l10n.onboardingBiometricEnable,
         );
 
       case 4:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.onboardingProfileTitle, style: text.headlineSmall),
-            const SizedBox(height: 8),
-            Text(l10n.onboardingProfileSubtitle, style: text.bodyLarge),
-            const SizedBox(height: 16),
             TextField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
@@ -484,17 +441,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 prefixIcon: const Icon(Icons.cake_outlined),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(l10n.profileConditionsLabel, style: text.titleMedium),
-            const SizedBox(height: 8),
+            SectionTitle(l10n.profileConditionsLabel),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: ChronicConditionCode.values.map((c) {
                 final selected = _selectedConditions.contains(c);
-                return FilterChip(
+                return ChoicePill(
                   selected: selected,
-                  label: Text(c.labelFr),
+                  label: c.labelFr,
                   onSelected: (v) {
                     setState(() {
                       if (v) {
@@ -541,61 +496,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.notifications_active_outlined,
-              size: 56,
-              color: scheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(l10n.onboardingNotificationsTitle, style: text.headlineSmall),
-            const SizedBox(height: 10),
-            Text(l10n.onboardingNotificationsBody, style: text.bodyLarge),
-            const SizedBox(height: 18),
-            FilledButton.tonalIcon(
+            SecondaryButton(
+              onPage: true,
               onPressed: _requestNotifications,
-              icon: Icon(
-                _notifGranted
-                    ? Icons.notifications_on
-                    : Icons.notifications_none,
-              ),
-              label: Text(l10n.onboardingNotificationsGrant),
+              icon: _notifGranted
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_none,
+              label: l10n.onboardingNotificationsGrant,
             ),
             if (_notifAsked) ...[
               const SizedBox(height: 14),
-              Text(
-                _notifGranted
+              Notice(
+                tone: _notifGranted ? Tone.success : Tone.attention,
+                announce: true,
+                message: _notifGranted
                     ? l10n.onboardingNotificationsGranted
                     : l10n.onboardingNotificationsDenied,
-                style: text.bodyLarge?.copyWith(
-                  color: _notifGranted ? scheme.primary : scheme.secondary,
-                  fontWeight: FontWeight.w600,
-                ),
               ),
             ],
           ],
         );
     }
-  }
-}
-
-class _InfoBullet extends StatelessWidget {
-  const _InfoBullet({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: scheme.primary, size: 24),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
-        ),
-      ],
-    );
   }
 }

@@ -7,8 +7,8 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 ## 1. Ce qui fonctionne et a été exécuté / testé automatiquement
 
 ### Application Flutter (`app/`)
-- **`flutter analyze`** : **0 erreur, 0 warning, 0 info** (exécuté sur Flutter `3.50.2` / Dart `3.14.2`).
-- **`flutter test`** : **22 tests unitaires et repositories passés** :
+- **`flutter analyze`** : **0 erreur, 0 warning, 0 info** (exécuté sur Flutter `3.50.4` / Dart `3.14.4`).
+- **`flutter test`** : **77 tests passés** (unitaires, repositories, contraste, widgets, accessibilité et parcours complet). Détail dans [RAPPORT_TESTS.md](RAPPORT_TESTS.md). Les tests unitaires et repositories couvrent notamment :
   - **Code PIN (`PinService`)** : validation format 4–6 chiffres, hash PBKDF2-HMAC-SHA256 salé, vérification en temps constant, verrouillage progressif après 5 échecs (30 s, 60 s, 120 s, 300 s, 600 s), refus même du bon PIN pendant le délai.
   - **Chiffrement des photos (`PhotoCipher` & `KeyManager`)** : AES-256-GCM 256 bits, absence de texte en clair, rejet d'une image altérée.
   - **Base Drift chiffrée sur disque (`sqlite3mc`)** : écriture d'un vrai fichier chiffré via `PRAGMA hexkey`, vérification que l'en-tête n'est pas `SQLite format 3` et qu'aucun nom patient n'apparaît en clair, rejet (`SqliteException`) à l'ouverture avec une mauvaise clé, réouverture normale avec la bonne clé.
@@ -18,7 +18,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
   - **Scan & consentement (`DriftPrescriptionRepository`)** : texte de consentement nommant le fournisseur actif et l'envoi à l'étranger sans promettre zéro conservation externe, sauvegarde chiffrée hors ligne, refus sans consentement, fréquence ambiguë vidant systématiquement les horaires proposés, **aucun médicament/rappel créé avant validation explicite du patient**.
   - **Carte (`HttpOverpassClient` & `DriftCareMapRepository`)** : parsing OSM pharmacies / centres de santé sans statut « de garde », cache Drift avec TTL, repli automatique sur le cache en cas d'échec réseau / mode hors ligne.
   - **Export (`PatientDataExporter`)** : génération JSON complet (sans PIN, sans clés de chiffrement) et PDF valide (`%PDF-...`).
-- **Build Android Release (`flutter build apk --release`)** : **compilé avec succès** (`app/build/app/outputs/flutter-apk/app-release.apk`, 74,9 Mo fat APK multi-ABI, `minSdk 24`, `targetSdk 36`, `compileSdk 37`, avec `sqlite3mc`).
+- **Build Android Release (`flutter build apk --release`)** : **compilé avec succès** (`app/build/app/outputs/flutter-apk/app-release.apk`, 76,6 Mo fat APK multi-ABI, `minSdk 24`, `targetSdk 36`, `compileSdk 37`, avec `sqlite3mc`).
 
 ### Backend FastAPI (`backend/`)
 - **`ruff check app tests`** : **0 erreur**.
@@ -35,22 +35,23 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 
 1. **Exécution interactive sur un téléphone Android physique ou émulateur** : tous les écrans, permissions système Android, biométrie matérielle, caméra/galerie, notifications OS réelles, `FLAG_SECURE`, carte interactive OSM et partage PDF/JSON n'ont pas été lancés sur un terminal physique dans cette session.
 2. **Appel réseau réel vers Google Gemini (`AI_PROVIDER=gemini`)** : l'adaptateur `GeminiPrescriptionAiProvider` (SDK `google-genai`, `types.Part.from_bytes`, `response_schema`) est implémenté mais n'a pas été exécuté contre une vraie clé `AI_API_KEY`.
-3. **Appel réseau réel vers Overpass API et tuiles OpenStreetMap depuis l'app** : seul le parser et le cache ont été testés avec un client Overpass simulé.
+3. **Appel réseau réel vers Overpass API et tuiles OpenStreetMap depuis l'app**  : le client Overpass a été essayé en réel depuis le PC (173 lieux à Ouagadougou), et les tuiles s'affichent sur téléphone. L'affichage des lieux sur téléphone reste à confirmer.
 4. **Build iOS (Xcode / macOS)** : `Info.plist` est préparé en français, mais le projet n'a pas été compilé sur macOS/iOS.
-5. **Serveur `uvicorn` lancé en conditions réseau réelles avec un téléphone sur Wi-Fi local**.
+5. **Lisibilité en plein soleil et lecture avec TalkBack** : contrastes, étiquettes et tailles de cibles sont testés automatiquement, mais personne n'a encore essayé l'app dehors ni avec TalkBack. Le test d'utilisabilité proposé dans [DESIGN_UX.md](DESIGN_UX.md) reste à faire.
+6. **Serveur `uvicorn` lancé en conditions réseau réelles avec un téléphone sur Wi-Fi local**.
 
 ---
 
 ## 3. Bugs connus et limites à connaître
 
 1. **Accents dans le PDF exporté (`dart_pdf`)** : la police standard `Helvetica` intégrée à `pdf` émet un avertissement `Helvetica has no Unicode support` sur certains caractères accentués (`é, è, ê, à, ï`). Le PDF se génère et s'ouvre correctement, mais embarquer une police TTF légère (ex. `NotoSans-Regular.ttf` / `NotoSans-Bold.ttf` en asset) garantira un rendu typographique parfait des accents français (et plus tard du mooré/dioula).
-2. **Taille de l'APK universel (74,9 Mo)** : l'APK release universel embarque les binaires natifs de toutes les architectures (`arm64-v8a`, `armeabi-v7a`, `x86_64`). Utiliser `flutter build apk --release --split-per-abi` pour distribuer des APK beaucoup plus légers sur des téléphones d'entrée de gamme.
-3. **Signature de l'APK** : l'APK release actuel utilise temporairement la clé `debug` (`signingConfig = signingConfigs.getByName("debug")`) pour la démonstration éducative ; un keystore release dédié est obligatoire avant toute distribution sur Google Play.
+2. **Taille de l'APK universel (76,6 Mo)** : l'APK release universel embarque les binaires natifs de toutes les architectures (`arm64-v8a`, `armeabi-v7a`, `x86_64`). Utiliser `flutter build apk --release --split-per-abi` pour distribuer des APK beaucoup plus légers sur des téléphones d'entrée de gamme.
+3. **Signature de l'APK** : sans fichier `app/android/key.properties`, l'APK release est signé avec la clé `debug`. Un keystore dédié est obligatoire avant toute distribution (voir [NOTICE_DEPLOIEMENT.md](NOTICE_DEPLOIEMENT.md)).
 4. **Avertissement Gradle sur `flutter_image_compress_common`** : le plugin applique encore le Kotlin Gradle Plugin classique (warning Flutter 3.50, sans blocage aujourd'hui ; à surveiller lors des mises à jour du plugin).
 5. **Rate limiter backend en mémoire** : le limiteur de requêtes (`SlidingWindowRateLimiter`) convient à un déploiement mono-processus SQLite ; si plusieurs workers uvicorn sont lancés, un stockage partagé serait nécessaire.
-6. **Bouton « Modifier / Ré-autoriser » hors ligne sur Consentements** : l'octroi d'un consentement depuis `Plus → Consentements` requiert de joindre `/api/v1/health` pour lire le nom exact du fournisseur IA actif (choix de sécurité volontaire pour ne jamais consentir à l'aveugle).
+6. **Bouton « Lire et donner mon accord » hors ligne sur Consentements** : l'octroi d'un consentement depuis `Mon espace → Consentements` requiert de joindre `/api/v1/health` pour lire le nom exact du fournisseur IA actif (choix de sécurité volontaire pour ne jamais consentir à l'aveugle).
 7. **Couverture OpenStreetMap au Burkina Faso** : hors Ouagadougou et Bobo-Dioulasso, certaines pharmacies ou CSPS peuvent manquer dans OSM ; l'interface affiche un message explicite en cas de zone vide.
-8. **Changement de code PIN depuis `Plus`** : en V1, le PIN est créé au premier lancement (et réinitialisable uniquement via effacement total en cas d'oubli). Un écran dédié « Changer mon code PIN (en connaissant l'ancien) » peut être ajouté en amélioration V1.1.
+8. **Changement de code PIN depuis `Mon espace`** : en V1, le PIN est créé au premier lancement (et réinitialisable uniquement via effacement total en cas d'oubli). Un écran dédié « Changer mon code PIN (en connaissant l'ancien) » peut être ajouté en amélioration V1.1.
 
 ---
 
@@ -59,7 +60,7 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 ### A. Installation, sécurité et verrouillage
 - [ ] Installer l'APK sur un téléphone Android physique (idéalement entrée de gamme, Android 10–15).
 - [ ] Parcourir le premier lancement : mention légale obligatoire, création du PIN (vérifier l'avertissement sans porte dérobée), biométrie, profil, explication notifications.
-- [ ] Vérifier que les captures d'écran et l'aperçu dans le sélecteur d'applications récentes sont **bloqués/noirs** (`FLAG_SECURE`).
+- [ ] Sur l'APK **release**, vérifier que les captures d'écran et l'aperçu dans le sélecteur d'applications récentes sont **bloqués/noirs** (`FLAG_SECURE`).
 - [ ] Mettre l'app en arrière-plan au-delà du délai choisi (`Verrouillage automatique`) puis revenir : vérifier que l'écran de verrouillage s'affiche.
 - [ ] Saisir 5 fois un mauvais PIN : vérifier l'apparition du compte à rebours de 30 secondes et le blocage pendant le délai.
 - [ ] Tester « Code PIN oublié ? » : vérifier la **double confirmation** puis la suppression complète et le retour au premier lancement.
@@ -76,12 +77,12 @@ Ce document fait un point honnête sur ce qui a été **exécuté et vérifié a
 ### C. Carnet de suivi (hors ligne)
 - [ ] En mode avion, saisir tension (ex. `130/82`, pouls `74`), glycémie en `g/L` (ex. `1.10`) et symptôme gravité `3/5`.
 - [ ] Vérifier le rejet d'une tension impossible (ex. systolique `70` / diastolique `120`) et d'une glycémie impossible (`50 g/L`).
-- [ ] Changer l'unité dans `Plus → Préférences` (`g/L` → `mg/dL` → `mmol/L`) et vérifier la conversion immédiate de l'historique et du graphique (`1.10 g/L` = `110 mg/dL` ≈ `6.1 mmol/L`).
+- [ ] Changer l'unité dans `Mon espace → Préférences` (`g/L` → `mg/dL` → `mmol/L`) et vérifier la conversion immédiate de l'historique et du graphique (`1.10 g/L` = `110 mg/dL` ≈ `6.1 mmol/L`).
 
 ### D. Backend + Scan d'ordonnance
 - [ ] Démarrer le backend (`AI_PROVIDER=fake`), lancer l'app en debug avec `--dart-define=API_URL=http://<IP_PC>:8000`.
 - [ ] **Scan hors ligne** : couper le réseau, prendre une photo d'ordonnance → vérifier qu'elle apparaît « En attente hors ligne ».
-- [ ] Rétablir le réseau, créer un compte dans `Plus → Compte`, lancer l'analyse :
+- [ ] Rétablir le réseau, créer un compte dans `Mon espace → Compte`, lancer l'analyse :
   - Vérifier l'affichage du **dialogue de consentement** nommant le fournisseur actif.
   - Refuser d'abord → vérifier qu'aucun envoi n'a lieu.
   - Accepter → vérifier l'écran de relecture avec **photo zoomable**, badge **« IA — Non vérifiée »**, champs illisibles marqués **« À vérifier »**, et **horaires vides** sur le médicament ambigu.

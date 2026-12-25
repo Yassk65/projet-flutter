@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sante_faso/core/theme/app_theme.dart';
+import 'package:sante_faso/core/widgets/sky.dart';
+import 'package:sante_faso/core/widgets/ui_kit.dart';
 import 'package:sante_faso/core/providers/core_providers.dart';
 import 'package:sante_faso/features/medications/presentation/medication_providers.dart';
 
@@ -81,98 +84,110 @@ class _BatteryGuideScreenState extends ConsumerState<BatteryGuideScreen> {
       orElse: () => _brandGuides.last,
     );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Aide batterie et rappels')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            'Pourquoi certains téléphones bloquent les rappels ?',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Pour économiser la batterie, certains constructeurs (Tecno, Infinix, itel, Xiaomi…) '
-            'coupent les applications en arrière-plan. Suivez ces étapes pour fiabiliser vos rappels.',
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _brandGuides.map((g) {
-              return ChoiceChip(
-                selected: g.key == activeKey,
-                label: Text(g.label),
-                onSelected: (_) => setState(() => _selectedKey = g.key),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 18),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    activeGuide.label,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  for (var i = 0; i < activeGuide.steps.length; i++) ...[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CircleAvatar(
-                          radius: 13,
-                          child: Text('${i + 1}'),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            activeGuide.steps[i],
-                            style: Theme.of(context).textTheme.bodyLarge,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ],
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+
+    return SkyPage(
+      header: const SkyHeader(
+        back: true,
+        title: 'Aide batterie et rappels',
+        art: 'batterie',
+      ),
+      children: [
+        PageText(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Pourquoi certains téléphones bloquent les rappels ?',
+                style: text.titleLarge,
               ),
+              const SizedBox(height: 6),
+              Text(
+                'Pour économiser la batterie, certains constructeurs (Tecno, Infinix, itel, Xiaomi…) '
+                'coupent les applications en arrière-plan. Suivez ces étapes pour fiabiliser vos rappels.',
+                style: text.bodyLarge,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: RadioRows<String>(
+            inset: 16,
+            value: activeKey,
+            options: {for (final g in _brandGuides) g.key: g.label},
+            onChanged: (key) => setState(() => _selectedKey = key),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(activeGuide.label, style: text.titleLarge),
+                for (final (i, step) in activeGuide.steps.indexed) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          shape: BoxShape.circle,
+                          border: AppTones.of(context).isSun
+                              ? Border.all(color: scheme.outline, width: 2)
+                              : null,
+                        ),
+                        child: Text(
+                          '${i + 1}',
+                          style: text.titleSmall,
+                          textScaler: cappedScaler(context, 17, 20),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(step, style: text.bodyLarge),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: () async {
-              await ref.read(deviceChannelProvider).openBatterySettings();
-            },
-            icon: const Icon(Icons.battery_saver),
-            label: const Text('Ouvrir les paramètres batterie'),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final ok = await ref
-                  .read(notificationServiceProvider)
-                  .sendTestNotification();
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    ok
-                        ? 'Notification test envoyée.'
-                        : 'Notifications bloquées : autorisez-les dans les paramètres.',
-                  ),
-                ),
-              );
-            },
-            icon: const Icon(Icons.notifications_active_outlined),
-            label: const Text('Envoyer une notification test'),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 20),
+        PrimaryButton(
+          label: 'Ouvrir les paramètres batterie',
+          compact: true,
+          onPressed: () =>
+              ref.read(deviceChannelProvider).openBatterySettings(),
+        ),
+        const SizedBox(height: 10),
+        SecondaryButton(
+          label: 'Envoyer une notification test',
+          icon: Icons.notifications_active_outlined,
+          onPage: true,
+          onPressed: () async {
+            final ok = await ref
+                .read(notificationServiceProvider)
+                .sendTestNotification();
+            if (!context.mounted) return;
+            showMessage(
+              context,
+              ok ? 'Notification test envoyée.' : 'Notifications bloquées : autorisez-les dans les paramètres.',
+            );
+          },
+        ),
+      ],
     );
   }
 }

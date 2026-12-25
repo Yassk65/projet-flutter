@@ -128,7 +128,7 @@ void main() {
       expect(onlyGlucose.length, equals(1));
       expect(
         onlyGlucose.first.primaryDisplayValue(GlucoseDisplayUnit.gPerL),
-        contains('1.15 g/L'),
+        contains('1,15 g/L'),
       );
 
       await repo.deleteMeasurement(glu.id);

@@ -52,6 +52,8 @@ final signedInIdentifierProvider = FutureProvider<String?>((ref) async {
   return ref.watch(backendApiClientProvider).getSignedInIdentifier();
 });
 
-final backendHealthProvider = FutureProvider<BackendHealthInfo>((ref) async {
-  return ref.watch(backendApiClientProvider).fetchHealth();
-});
+/// Pas de nouvel essai automatique : hors ligne, l'utilisateur relance lui-même.
+final backendHealthProvider = FutureProvider<BackendHealthInfo>(
+  (ref) => ref.watch(backendApiClientProvider).fetchHealth(),
+  retry: (_, _) => null,
+);

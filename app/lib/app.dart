@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sante_faso/core/providers/core_providers.dart';
 import 'package:sante_faso/core/router/app_router.dart';
 import 'package:sante_faso/core/theme/app_theme.dart';
 import 'package:sante_faso/features/lock/domain/lock_state.dart';
@@ -56,20 +55,22 @@ class _SanteFasoAppState extends ConsumerState<SanteFasoApp>
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final sunMode = ref.watch(sunModeProvider);
+    ref.listen<bool>(sunModeProvider, (_, active) {
+      ref.read(deviceChannelProvider).setMaxBrightness(active);
+    });
 
     return MaterialApp.router(
       title: 'SANTÉ+ FASO',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
+      theme: sunMode ? AppTheme.sun() : AppTheme.light(),
       darkTheme: AppTheme.dark(),
+      // Réglage Android « Texte à contraste élevé ».
+      highContrastTheme: AppTheme.sun(),
       themeMode: themeMode,
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: router,
     );
   }
