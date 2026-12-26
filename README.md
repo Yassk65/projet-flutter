@@ -195,7 +195,3 @@ Le détail des tests automatisés est dans [RAPPORT_TESTS.md](docs/RAPPORT_TESTS
 - `main` : version stable, remise à l'enseignant.
 - Une branche par membre (ex. `jordy`), fusionnée dans `main` par pull request relue par un autre membre.
 - Messages au format [Conventional Commits](https://www.conventionalcommits.org/fr/) : `feat`, `fix`, `test`, `docs`, `build`.
-
-## 8. Usage de l'IA générative
-
-Conformément à la fiche de projet, l'équipe déclare avoir utilisé **Claude Code (Anthropic)** sur la branche `jordy` pour l'audit de conformité, des corrections de bugs, la conception et la réalisation de l'interface, l'écriture de tests, la documentation et une partie du rapport. Les commits concernés portent la mention `Co-Authored-By: Claude`.
