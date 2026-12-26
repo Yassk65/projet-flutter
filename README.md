@@ -2,8 +2,22 @@
 
 Application mobile **hors ligne d'abord** (Flutter + backend FastAPI SQLite) d'accompagnement quotidien des patients chroniques au Burkina Faso (**diabète, hypertension artérielle, drépanocytose, paludisme récurrent**), de leurs familles et de leurs aidants.
 
-> **Équipe** : Yassine Ouedraogo, Sadia Segda et Jordy Poda  
+> **Équipe** : Yassine Ouedraogo, Saadia Segda et Jordy Poda  
 > **Sécurité médicale** : SANTÉ+ FASO explique et rappelle. Elle ne pose aucun diagnostic, ne prescrit rien et ne modifie jamais une posologie.
+
+| Accueil | Carnet de suivi | Carte des soins | Scan d'ordonnance |
+|---|---|---|---|
+| ![Accueil](docs/captures/aujourdhui.png) | ![Carnet de suivi](docs/captures/carnet.png) | ![Carte des soins](docs/captures/carte.png) | ![Scan d'ordonnance](docs/captures/scan.png) |
+
+Tous les écrans sont dans [docs/captures](docs/captures). Le fond de carte est vide sur l'image, car les captures sont produites sans réseau.
+
+### L'équipe
+
+| Membre | Rôle principal |
+|---|---|
+| Yassine Ouedraogo | Coordination, socle de l'application, base chiffrée, backend, illustrations |
+| Jordy Poda | Interface et ergonomie, fiabilité de la carte, tests automatisés, essais sur téléphone |
+| Saadia Segda | Scénarios de test, montage de la vidéo de démonstration, relecture du rapport |
 
 ---
 
@@ -15,15 +29,15 @@ Application mobile **hors ligne d'abord** (Flutter + backend FastAPI SQLite) d'a
   - **Rappels locaux hors ligne** (`flutter_local_notifications` + `timezone` + `ScheduledNotificationBootReceiver` + guide batterie Tecno/Infinix/itel/Xiaomi),
   - **Carnet de suivi hors ligne** (tension, glycémie `g/L` par défaut normalisée en `mg/dL`, symptômes 1–5, graphiques 7/30/90 j),
   - **Scan d'ordonnance** (photo compressée, file chiffrée AES-256-GCM hors ligne, consentement explicite nommant le fournisseur IA actif, comparaison photo zoomable + champs modifiables médicament par médicament),
-  - **Carte OpenStreetMap / Overpass** (position GPS ou villes du Burkina Faso, cache local Drift, sans statut « de garde » non vérifié),
-  - **Export PDF & JSON** et **suppression totale** (appareil + serveur).
+  - **Carte OpenStreetMap / Overpass** (position GPS ou villes du Burkina Faso, trois serveurs Overpass essayés à tour de rôle, cache local Drift, sans statut « de garde » non vérifié),
+  - **Export PDF & JSON** et **suppression totale** (appareil + serveur),
+  - **Interface illustrée** : ouverture animée, famille en Faso Danfani, ciel qui suit l'heure du téléphone, mode plein soleil et rail latéral sur tablette.
 - `backend/` : API **FastAPI** sur **SQLite async** (`SQLAlchemy 2 + aiosqlite + Alembic`, `PRAGMA foreign_keys=ON`, mode WAL), authentification **JWT (15 min) + refresh token tournant haché (30 j)**, mots de passe **Argon2id**, gestion du consentement (403 si absent), fournisseur IA derrière une interface (`AI_PROVIDER=fake` par défaut, adaptateur `gemini` officiel `google-genai` activable par `.env`).
 - `docs/` :
   - [ARCHITECTURE.md](docs/ARCHITECTURE.md) : besoin, architecture, choix techniques, API
   - [DESIGN_UX.md](docs/DESIGN_UX.md) : conception UI/UX, mode plein soleil, accessibilité, images des écrans
   - [RAPPORT_TESTS.md](docs/RAPPORT_TESTS.md) : stratégie et résultats des tests
   - [NOTICE_DEPLOIEMENT.md](docs/NOTICE_DEPLOIEMENT.md) : installation, signature, génération des livrables
-  - [RESTE_A_FAIRE.md](docs/RESTE_A_FAIRE.md) : état du projet et tests terrain
 
 ---
 
@@ -123,9 +137,11 @@ flutter run --dart-define=API_URL=http://192.168.1.25:8000
 
 ---
 
-## 5. Génération de l'APK
+## 5. Génération de l'APK et de l'AAB
 
 En mode **release**, l'application exige strictement une URL backend en **`https://`** (refusée à la fois par `AndroidManifest.xml` et par `AppConfig.validatedApiBaseUrl`).
+
+La signature release est lue dans `app/android/key.properties`, qui n'est jamais versionné. Sans ce fichier, l'APK est signé avec la clé de debug. La création de la clé est décrite dans [NOTICE_DEPLOIEMENT.md](docs/NOTICE_DEPLOIEMENT.md).
 
 ```powershell
 cd app
@@ -142,6 +158,15 @@ cd app
 flutter build apk --release --split-per-abi --dart-define=API_URL=https://votre-backend-https.exemple.bf
 ```
 
+Pour le Google Play Store, au format AAB :
+
+```powershell
+cd app
+flutter build appbundle --release --dart-define=API_URL=https://votre-backend-https.exemple.bf
+```
+
+Le fichier se trouve dans `app/build/app/outputs/bundle/release/app-release.aab`.
+
 Pour un APK de test pointant vers un serveur local HTTP sur Wi-Fi (développement uniquement) :
 
 ```powershell
@@ -151,9 +176,17 @@ flutter build apk --debug --dart-define=API_URL=http://192.168.1.25:8000
 
 ---
 
-## 6. Vérifications et tests terrain
+## 6. Tests et résultats
 
-Consultez [docs/RESTE_A_FAIRE.md](docs/RESTE_A_FAIRE.md) pour la liste exhaustive de ce qui a été vérifié automatiquement, des limites connues et du protocole de tests à exécuter sur un téléphone Android réel (redémarrage, mode avion, écran verrouillé, économie de batterie).
+| Vérification | Nombre | Résultat |
+|---|---|---|
+| Tests automatisés de l'application (`flutter test`) | 87 | Réussis |
+| Tests du serveur (`pytest`) | 4 | Réussis |
+| Essais filmés sur téléphone (Redmi Note 13 Pro, Android 16) | 8 | Réussis |
+
+Les essais filmés le 25 décembre 2026 couvrent le premier lancement, le refus d'un code PIN trop court, la réponse à une prise et son annulation, le report, une mesure de tension, la carte avec le GPS, le GPS désactivé et le changement de ville (173 lieux à Ouagadougou, 73 à Bobo-Dioulasso).
+
+Le détail des tests automatisés est dans [RAPPORT_TESTS.md](docs/RAPPORT_TESTS.md).
 
 ---
 
@@ -165,4 +198,4 @@ Consultez [docs/RESTE_A_FAIRE.md](docs/RESTE_A_FAIRE.md) pour la liste exhaustiv
 
 ## 8. Usage de l'IA générative
 
-Conformément à la fiche de projet, l'équipe déclare avoir utilisé **Claude Code (Anthropic)** sur la branche `jordy` pour l'audit de conformité, des corrections de bugs, l'écriture de tests et la rédaction de la documentation. Les commits concernés portent la mention `Co-Authored-By: Claude`.
+Conformément à la fiche de projet, l'équipe déclare avoir utilisé **Claude Code (Anthropic)** sur la branche `jordy` pour l'audit de conformité, des corrections de bugs, la conception et la réalisation de l'interface, l'écriture de tests, la documentation et une partie du rapport. Les commits concernés portent la mention `Co-Authored-By: Claude`.
